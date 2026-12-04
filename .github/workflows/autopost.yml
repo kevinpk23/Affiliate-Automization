@@ -1,4 +1,4 @@
-name: Threads Auto Post
+name: Threads Playwright Auto Post
 
 on:
   schedule:
@@ -21,13 +21,23 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+      - name: Install dependencies and Chromium
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
 
-      - name: Run Threads publisher
+      - name: Run Threads Playwright publisher
         env:
-          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
-        run: python post_threads.py
+          THREADS_SESSION_JSON: ${{ secrets.THREADS_SESSION_JSON }}
+        run: python post_threads_playwright.py
+
+      - name: Upload debug screenshot on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-screenshot
+          path: debug_error.png
+          if-no-files-found: ignore
 
       - name: Update queue status in repo
         run: |
