@@ -68,8 +68,13 @@ def main():
             page.goto("https://www.threads.com/", wait_until="domcontentloaded", timeout=45000)
             page.wait_for_timeout(4000)
 
-            if "login" in page.url.lower():
-                raise RuntimeError("Sesi login kadaluwarsa/logout. Jalankan ulang save_session.py.")
+            if "login" in page.url.lower() or page.get_by_text(
+                re.compile(r"Katakan lebih banyak dengan Threads|Log in|Masuk", re.I)
+            ).first.is_visible():
+                raise RuntimeError(
+                    "Sesi login kadaluwarsa atau ditolak (tampil sebagai guest). "
+                    "Jalankan ulang save_session.py."
+                )
 
             # Buka kotak tulis utas (mendukung UI bahasa Inggris & Indonesia)
             compose_trigger = page.get_by_role(
