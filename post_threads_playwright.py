@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import re
@@ -5,6 +6,8 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
+
+from queue_validation import add_dry_run_arg, dry_run
 
 QUEUE_FILE = "threads_queue.json"
 LOCAL_SESSION_FILE = "threads_session.json"
@@ -23,7 +26,14 @@ def get_session_path() -> str:
 
 
 def main():
-    with open(QUEUE_FILE, "r", encoding="utf-8") as f:
+    parser = argparse.ArgumentParser(description="Posting utas Threads lewat Playwright.")
+    add_dry_run_arg(parser, QUEUE_FILE)
+    args = parser.parse_args()
+
+    if args.dry_run:
+        sys.exit(dry_run(args.queue))
+
+    with open(args.queue, "r", encoding="utf-8") as f:
         queue = json.load(f)
 
     target_item = next((item for item in queue if item.get("status") == "pending"), None)
@@ -103,7 +113,7 @@ def main():
     target_item["status"] = "posted"
     target_item["posted_at"] = datetime.now(timezone.utc).isoformat()
 
-    with open(QUEUE_FILE, "w", encoding="utf-8") as f:
+    with open(args.queue, "w", encoding="utf-8") as f:
         json.dump(queue, f, indent=2, ensure_ascii=False)
 
     print(f"Selesai! Utas {target_item.get('id')} berhasil dipublikasikan.")

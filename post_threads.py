@@ -1,9 +1,12 @@
+import argparse
 import json
 import os
 import sys
 import time
 from datetime import datetime, timezone
 import requests
+
+from queue_validation import add_dry_run_arg, dry_run
 
 BASE_URL = "https://graph.threads.net/v1.0"
 QUEUE_FILE = "threads_queue.json"
@@ -48,11 +51,18 @@ def publish_container(creation_id: str) -> str:
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Posting utas Threads lewat Meta Graph API.")
+    add_dry_run_arg(parser, QUEUE_FILE)
+    args = parser.parse_args()
+
+    if args.dry_run:
+        sys.exit(dry_run(args.queue))
+
     if not ACCESS_TOKEN:
         print("Error: THREADS_ACCESS_TOKEN belum diset di environment/secrets.")
         sys.exit(1)
 
-    with open(QUEUE_FILE, "r", encoding="utf-8") as f:
+    with open(args.queue, "r", encoding="utf-8") as f:
         queue = json.load(f)
 
     target_item = next((item for item in queue if item.get("status") == "pending"), None)
@@ -90,7 +100,7 @@ def main():
     target_item["posted_at"] = datetime.now(timezone.utc).isoformat()
     target_item["published_ids"] = published_ids
 
-    with open(QUEUE_FILE, "w", encoding="utf-8") as f:
+    with open(args.queue, "w", encoding="utf-8") as f:
         json.dump(queue, f, indent=2, ensure_ascii=False)
 
     print(f"Selesai! Utas {target_item.get('id')} berhasil diunggah.")
