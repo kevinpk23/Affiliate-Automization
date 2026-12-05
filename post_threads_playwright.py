@@ -5,12 +5,28 @@ import re
 import sys
 import tempfile
 from datetime import datetime, timezone
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 from queue_validation import add_dry_run_arg, dry_run
 
 QUEUE_FILE = "threads_queue.json"
 LOCAL_SESSION_FILE = "threads_session.json"
+VALID_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+def resolve_image_files(image_paths: list[str]) -> list[str]:
+    """Kumpulkan file gambar valid dari daftar path file atau direktori."""
+    files = []
+    for item in image_paths or []:
+        p = Path(item)
+        if p.is_dir():
+            for f in sorted(p.iterdir()):
+                if f.is_file() and f.suffix.lower() in VALID_EXTS:
+                    files.append(str(f))
+        elif p.is_file() and p.suffix.lower() in VALID_EXTS:
+            files.append(str(p))
+    return files
 
 
 def get_session_path() -> str:
@@ -99,6 +115,13 @@ def main():
                 # press_sequentially agar editor React Threads mendeteksi ketikan dengan akurat
                 textbox.press_sequentially(post["text"].strip(), delay=15)
                 page.wait_for_timeout(1000)
+
+                image_files = resolve_image_files(post.get("image_paths", []))
+                if image_files:
+                    file_input = dialog.locator('input[type="file"]').nth(idx)
+                    file_input.set_input_files(image_files)
+                    # Tunggu proses unggah & pratinjau gambar selesai
+                    page.wait_for_timeout(4000)
 
             post_btn = dialog.get_by_role("button", name=re.compile(r"^Post$|^Posting$", re.I)).last
             post_btn.click(timeout=15000)
