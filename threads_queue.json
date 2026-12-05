@@ -1,51 +1,102 @@
 [
   {
-    "id": "aff-001",
+    "id": "day1-org-001",
+    "status": "pending",
+    "posts": [
+      {
+        "text": "Jujur, butuh berapa menit sih kalian milih baju sebelum berangkat kerja? Gua kadang udah niat tampil rapi, eh pas udah jam mepet ujung-ujungnya balik lagi ke kaos hitam + celana yang itu-itu aja."
+      }
+    ]
+  },
+  {
+    "id": "day1-aff-001",
     "status": "pending",
     "posts": [
       {
         "text": "Paling males kalau pulang ngantor mendadak diajak nongkrong tapi baju udah lecek duluan. Apalagi kalau masih harus ganti outfit lagi di jalan."
       },
       {
-        "text": "Trik paling aman gua sekarang pake kemeja boxy berbahan semiwool-cotton. Dipake kancing penuh buat meeting aman, dibuka kancingnya sama daleman kaos polos langsung jadi look nongkrong."
+        "text": "Trik paling aman gua sekarang pake kemeja boxy bahan semiwool-cotton. Dikancing penuh buat meeting aman, dibuka kancingnya sama daleman kaos polos langsung jadi look nongkrong."
       },
       {
-        "text": "Yang gua pake ini pilihan warna earth tone-nya banyak banget (brown, espresso, charcoal, sand) dan udah laku 10RB+ di Shopee.\n\nCek di sini:\nhttps://s.shopee.co.id/80Ek4e78q9"
+        "text": "Pilihan warna earth tone-nya lengkap (brown, espresso, charcoal, sand) dan udah laku 10RB+.\n\nCek detailnya di sini:\nhttps://s.shopee.co.id/80Ek4e78q9"
       }
     ]
   },
   {
-    "id": "aff-002",
+    "id": "day1-org-002",
     "status": "pending",
     "posts": [
       {
-        "text": "Ada yang sama nggak sih, males banget pake ikat pinggang pas ngantor tapi tetep pengen bagian pinggang celana keliatan rapi kalau baju dimasukin?"
-      },
-      {
-        "text": "Solusinya cari celana yang ada sidetab-nya di kanan-kiri pinggang. Tinggal geser kancing pengaturnya udah pas di badan, terus potongan slimfit ankle-nya bikin sepatu sneakers keliatan makin clean."
-      },
-      {
-        "text": "Ini model sidetab smart pants yang ukurannya lengkap dari S sampe 3XL (warna hitam & abu-abu).\n\nDetailnya di sini:\nhttps://s.shopee.co.id/3B9UJayEWX"
+        "text": "Unpopular opinion: di kantor kreatif atau agency, outfit paling bener itu yang bisa langsung dipake nongkrong abis jam 5 tanpa harus keliatan kayak baru pulang kondangan atau baru bangun tidur. Setuju nggak?"
       }
     ]
   },
   {
-    "id": "aff-003",
+    "id": "day1-aff-002",
     "status": "pending",
     "posts": [
       {
         "text": "Anak agency pasti paham: pagi butuh keliatan proper buat presentasi ke klien, malemnya butuh outer biar nggak masuk angin pas nongkrong di coffee shop."
       },
       {
-        "text": "Daripada bawa jaket terpisah, jaket boxy 2-in-1 pake full zipper gini kepake banget. Resleting ditutup jadi kemeja kerja berkerah, resleting dibuka langsung jadi work jacket."
+        "text": "Daripada bawa jaket terpisah, work jacket boxy 2-in-1 full zipper gini kepake banget. Resleting ditutup jadi kemeja berkerah, dibuka langsung jadi outer."
       },
       {
-        "text": "Pake zipper YKK sama bahan bubble texture, ada versi lengan pendek & panjang (Black, Grey, Wine).\n\nLink Shopee Mall-nya:\nhttps://s.shopee.co.id/7pvJsN1C41"
+        "text": "Pake zipper YKK, ada versi lengan pendek & panjang (Black, Grey, Wine).\n\nLink Shopee Mall-nya:\nhttps://s.shopee.co.id/7pvJsN1C41"
       }
     ]
   },
   {
-    "id": "aff-004",
+    "id": "day1-org-003",
+    "status": "pending",
+    "posts": [
+      {
+        "text": "Rumus anti bingung milih outfit cowok buat seminggu kerja + nongkrong (cukup modal 3 warna dasar):"
+      },
+      {
+        "text": "1. Atasan: Hitam, Broken White, sama 1 warna earth tone (Brown/Olive).\n2. Bawahan: Celana potongan clean warna Hitam & Dark Grey.\n3. Sepatu: Sneakers polos netral."
+      },
+      {
+        "text": "Dari 5 item itu aja udah bisa diputer jadi belasan kombinasi tanpa takut salah kostum. Simpan aja dulu buat referensi, atau follow kalau lu butuh ide outfit kerja santai tiap hari."
+      }
+    ]
+  },
+  {
+    "id": "day2-org-001",
+    "status": "pending",
+    "posts": [
+      {
+        "text": "Lebih tim mana pas kerja di kantor santai: tim celana bahan/ankle pants atau tim jeans? Gua makin ke sini makin males pake jeans seharian karena kalau duduk lama di depan laptop rasanya kaku."
+      }
+    ]
+  },
+  {
+    "id": "day2-aff-001",
+    "status": "pending",
+    "posts": [
+      {
+        "text": "Ada yang sama nggak sih, males banget pake ikat pinggang pas ngantor tapi tetep pengen bagian pinggang celana keliatan rapi kalau baju dimasukin?"
+      },
+      {
+        "text": "Solusinya cari celana yang ada sidetab-nya di kanan-kiri pinggang. Tinggal geser kancing pengaturnya udah pas di badan, terus potongan slimfit ankle-nya bikin sneakers keliatan makin clean."
+      },
+      {
+        "text": "Ini model sidetab smart pants yang ukurannya lengkap dari S sampe 3XL (hitam & abu-abu).\n\nDetailnya di sini:\nhttps://s.shopee.co.id/3B9UJayEWX"
+      }
+    ]
+  },
+  {
+    "id": "day2-org-002",
+    "status": "pending",
+    "posts": [
+      {
+        "text": "Sadar nggak sih, abis kerja seharian terus diajak temen nongkrong dadakan, yang bikin kita sering ngerasa 'salah kostum' itu sebenernya bukan bajunya, tapi sepatunya yang terlalu formal."
+      }
+    ]
+  },
+  {
+    "id": "day2-aff-002",
     "status": "pending",
     "posts": [
       {
@@ -60,7 +111,31 @@
     ]
   },
   {
-    "id": "aff-005",
+    "id": "day2-org-003",
+    "status": "pending",
+    "posts": [
+      {
+        "text": "3 kesalahan kecil yang sering bikin outfit kerja keliatan kurang rapi padahal bajunya udah bagus:"
+      },
+      {
+        "text": "1. Celana kepanjangan sampe numpuk di atas sepatu.\n2. Kerah kaos daleman udah melar/kendor.\n3. Terlalu banyak motif tabrakan dalam satu badan."
+      },
+      {
+        "text": "Beresin 3 hal ini aja, pake outfit under 200K pun tetep keliatan niat dan clean. Follow biar nggak ketinggalan tips outfit harian lainnya."
+      }
+    ]
+  },
+  {
+    "id": "day3-org-001",
+    "status": "pending",
+    "posts": [
+      {
+        "text": "Penasaran, di kantor kalian masih ada aturan dress code wajib kemeja rapi tiap Senin-Kamis, atau udah bebas asal sopan tiap hari?"
+      }
+    ]
+  },
+  {
+    "id": "day3-aff-001",
     "status": "pending",
     "posts": [
       {
@@ -70,82 +145,46 @@
         "text": "Model kayak gini gampang banget di-styling: tinggal paduin sama kaos fitted atau kemeja santai, udah aman buat ngantor sekaligus hangout."
       },
       {
-        "text": "Pilihan warnanya ada Espresso, Dark Grey, Hitam, BW, sama Ivory (size S–XXL). Mumpung masih diskon 75%:\nhttps://s.shopee.co.id/6An5tEnhp4"
+        "text": "Pilihan warnanya ada Espresso, Dark Grey, Hitam, BW, sama Ivory (size S–XXL). Mumpung lagi diskon 75%:\nhttps://s.shopee.co.id/6An5tEnhp4"
       }
     ]
   },
   {
-    "id": "aff-006",
+    "id": "day3-org-002",
     "status": "pending",
     "posts": [
       {
-        "text": "Tips biar isi lemari cowok nggak gitu-gitu aja tapi gampang di-mix-and-match buat seminggu kerja: kumpulin atasan boxy warna earth tone."
-      },
-      {
-        "text": "Warna kayak Brown, Espresso, Ash Grey, atau Midnight Navy tuh aman banget dipaduin sama celana hitam atau abu-abu apa aja. Nggak usah mikir lama tiap pagi."
-      },
-      {
-        "text": "Salah satu kemeja boxy yang pilihan warnanya lengkap dan bahannya adem buat harian:\nhttps://s.shopee.co.id/80Ek4e78q9"
+        "text": "Warna outfit paling aman buat yang kerjaannya sering ketemu klien sekaligus suka nongkrong malem: Hitam, Charcoal, atau Espresso. Nggak gampang keliatan kotor kalau ketumpahan kopi di coffee shop."
       }
     ]
   },
   {
-    "id": "aff-007",
-    "status": "pending",
-    "posts": [
-      {
-        "text": "Rahasia outfit cowok keliatan lebih tegap dan proporsional sebenernya bukan di harga bajunya, tapi di potongan boxy yang panjang bajunya pas di pinggul."
-      },
-      {
-        "text": "Apalagi kalau pake work jacket zipper pendek kayak gini sama daleman kaos putih—garis bahunya jadi tegas dan bikin siluet badan keliatan lebih tinggi."
-      },
-      {
-        "text": "Buat yang mau upgrade look ngantor santai, bisa cek seri Cartiera Urban 2in1 ini:\nhttps://s.shopee.co.id/7pvJsN1C41"
-      }
-    ]
-  },
-  {
-    "id": "aff-008",
-    "status": "pending",
-    "posts": [
-      {
-        "text": "Kalau ke kantor lebih sering pake sneakers daripada pantofel, jangan pilih celana yang bagian bawahnya kepanjangan sampe numpuk di sepatu."
-      },
-      {
-        "text": "Potongan slimfit ankle pants paling bener: jatuhnya pas di atas mata kaki, bikin sneakers keliatan lebih rapi, dan tetep sopan buat meeting."
-      },
-      {
-        "text": "Ini salah satu smart pants potongan Korea yang udah dapet rating 5.0 di Shopee:\nhttps://s.shopee.co.id/3B9UJayEWX"
-      }
-    ]
-  },
-  {
-    "id": "aff-009",
-    "status": "pending",
-    "posts": [
-      {
-        "text": "Buat temen-temen cewek yang lagi cari celana highwaist wide leg buat ngantor + nongkrong, ini dua opsi beda budget yang bisa dipilih:"
-      },
-      {
-        "text": "1. Lafy.id Dea Pants (4RB+ terjual, bahan wool blend lembut & udah terbukti banyak review bagus):\nhttps://s.shopee.co.id/4Veru8cMjr"
-      },
-      {
-        "text": "2. WOS CLOTH Mora Pants (versi lebih hemat di kisaran 61–102 ribuan pas lagi promo 75%):\nhttps://s.shopee.co.id/6An5tEnhp4"
-      }
-    ]
-  },
-  {
-    "id": "aff-010",
+    "id": "day3-aff-002",
     "status": "pending",
     "posts": [
       {
         "text": "Starter pack outfit ngantor anak agency biar abis jam 5 sore langsung gas nongkrong tanpa ngerasa salah kostum:"
       },
       {
-        "text": "- Atas: Kemeja boxy / work jacket zipper warna gelap atau earth tone.\n- Bawah: Sidetab ankle pants warna hitam atau abu-abu.\n- Sepatu: Sneakers polos."
+        "text": "- Atas: Kemeja boxy warna earth tone.\n- Bawah: Sidetab ankle pants hitam atau abu-abu.\n- Sepatu: Sneakers polos."
       },
       {
-        "text": "Link atasannya:\nhttps://s.shopee.co.id/80Ek4e78q9\n\nLink celananya:\nhttps://s.shopee.co.id/3B9UJayEWX"
+        "text": "Link kemejanya:\nhttps://s.shopee.co.id/80Ek4e78q9\n\nLink celananya:\nhttps://s.shopee.co.id/3B9UJayEWX"
+      }
+    ]
+  },
+  {
+    "id": "day3-org-003",
+    "status": "pending",
+    "posts": [
+      {
+        "text": "Kalau baru mulai bangun lemari outfit kerja santai dari nol, jangan langsung beli banyak warna mencolok."
+      },
+      {
+        "text": "Mulai dulu dari 2 celana potongan clean (hitam & abu-abu) sama 3 atasan netral (kemeja boxy, kaos polos tebal, dan satu outer gelap). Udah cukup buat seminggu penuh."
+      },
+      {
+        "text": "Menurut lu item mana yang paling wajib punya duluan buat kerja sekaligus nongkrong? Tulis di bawah ya."
       }
     ]
   }
