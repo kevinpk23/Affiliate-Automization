@@ -9,6 +9,12 @@ on:
 permissions:
   contents: write
 
+# Satu run = satu utas. Jangan biarkan run baru menyalip run yang masih jalan,
+# karena keduanya akan mengambil item 'pending' yang sama dan memposting ganda.
+concurrency:
+  group: threads-autopost
+  cancel-in-progress: false
+
 jobs:
   publish-thread:
     runs-on: ubuntu-latest
