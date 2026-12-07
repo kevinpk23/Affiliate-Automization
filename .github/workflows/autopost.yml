@@ -42,7 +42,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: debug-screenshot
-          path: debug_error.png
+          # Skrip menyimpan screenshot ke tempdir (%TEMP% lokal, /tmp di runner),
+          # bukan lagi debug_error.png di root repo.
+          path: |
+            /tmp/threads_post_error.png
+            debug_error.png
           if-no-files-found: ignore
 
       - name: Update queue status in repo

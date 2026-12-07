@@ -10,11 +10,15 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from queue_validation import add_dry_run_arg, dry_run
+from queue_validation import (
+    MAX_IMAGES_PER_POST,
+    add_dry_run_arg,
+    collect_image_files,
+    dry_run,
+)
 
 QUEUE_FILE = "threads_queue.json"
 LOCAL_SESSION_FILE = "threads_session.json"
-VALID_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 BASE_URL = "https://www.threads.com"
 
 TEXTBOX = 'div[role="textbox"], [contenteditable="true"]'
@@ -30,15 +34,17 @@ POST_BUTTON = re.compile(r"^(Kirim|Post|Posting|Bagikan)$", re.I)
 
 
 def resolve_image_files(image_paths: list[str]) -> list[str]:
-    files = []
-    for item in image_paths or []:
-        p = Path(item)
-        if p.is_dir():
-            for f in sorted(p.iterdir()):
-                if f.is_file() and f.suffix.lower() in VALID_EXTS:
-                    files.append(str(f))
-        elif p.is_file() and p.suffix.lower() in VALID_EXTS:
-            files.append(str(p))
+    """File gambar untuk satu bagian (Post 1 / Reply 1 / Reply 2).
+
+    Menerima file langsung, folder batch (`images/<batch-id>/`), maupun
+    subfolder per bagian (`images/<batch-id>/post1/`, `.../reply2/`).
+    """
+    files, _problems = collect_image_files(image_paths)
+    if len(files) > MAX_IMAGES_PER_POST:
+        raise RuntimeError(
+            f"{len(files)} gambar pada satu bagian, Threads maksimal "
+            f"{MAX_IMAGES_PER_POST}. Periksa image_paths."
+        )
     return files
 
 
@@ -80,6 +86,36 @@ def count_blob_images(dialog) -> int:
     )
 
 
+def count_ready_previews(dialog) -> int:
+    """Pratinjau blob yang gambarnya sudah benar-benar termuat."""
+    return dialog.evaluate(
+        """(d) => Array.from(d.querySelectorAll('img'))
+            .filter(i => i.src.startsWith('blob:') && i.complete && i.naturalWidth > 0).length"""
+    )
+
+
+def upload_in_progress(dialog) -> bool:
+    return (
+        dialog.get_by_text(re.compile(r"mengunggah|uploading|memproses|processing", re.I)).count()
+        > 0
+    )
+
+
+def file_input_for_active_block(dialog):
+    """Input file milik blok komposer yang sedang aktif.
+
+    Threads merender satu `input[type=file]` per blok post/reply di dalam dialog,
+    dan blok aktif selalu berada paling akhir di DOM. Karena itu `.last` adalah
+    input untuk bagian yang sedang kita isi (Post 1, Reply 1, atau Reply 2) —
+    bukan `nth(idx)`, yang akan menunjuk input blok lain ketika Threads merender
+    lebih dari satu blok sekaligus.
+    """
+    inputs = dialog.locator('input[type="file"]')
+    if not inputs.count():
+        return None
+    return inputs.last
+
+
 def open_composer(page) -> bool:
     for selector in COMPOSE_SELECTORS:
         locator = page.locator(selector).first
@@ -94,7 +130,8 @@ def open_composer(page) -> bool:
     return False
 
 
-def send_button(dialog):
+def find_send_button(dialog):
+    """Locator tombol Kirim yang sedang terlihat, atau ``None`` jika tidak ada."""
     for name in ("Kirim", "Post", "Posting", "Bagikan"):
         candidate = dialog.get_by_role("button", name=re.compile(rf"^{name}$", re.I)).last
         try:
@@ -102,19 +139,62 @@ def send_button(dialog):
                 return candidate
         except Exception:
             continue
-    return dialog.get_by_role("button", name=POST_BUTTON).last
+
+    fallback = dialog.get_by_role("button", name=POST_BUTTON)
+    try:
+        if fallback.count():
+            return fallback.last
+    except Exception:
+        pass
+    return None
 
 
-def attach_images(page, dialog, files: list[str]) -> None:
+def attach_images(page, dialog, files: list[str], label: str = "") -> None:
+    """Unggah gambar ke blok yang aktif dan tunggu sampai pratinjau siap."""
+    if not files:
+        return
+    if len(files) > MAX_IMAGES_PER_POST:
+        raise RuntimeError(
+            f"{label or 'Bagian ini'}: {len(files)} gambar, Threads maksimal "
+            f"{MAX_IMAGES_PER_POST}."
+        )
+
+    target = file_input_for_active_block(dialog)
+    if target is None:
+        # Sebagian varian UI menyembunyikan input sampai tombol lampiran diklik.
+        attachment = dialog.get_by_role(
+            "button",
+            name=re.compile(r"Lampirkan|Attach|Media|Foto|Photo", re.I),
+        )
+        if attachment.count():
+            try:
+                attachment.first.click(timeout=5000)
+                page.wait_for_timeout(1200)
+            except Exception:
+                pass
+        target = file_input_for_active_block(dialog)
+    if target is None:
+        raise RuntimeError(
+            f"{label or 'Bagian ini'}: input unggah gambar tidak ditemukan di komposer aktif."
+        )
+
     before = count_blob_images(dialog)
-    dialog.locator('input[type="file"]').last.set_input_files(files)
-    if not wait_until(page, lambda: count_blob_images(dialog) > before, timeout=45):
-        raise RuntimeError("Gambar tidak muncul sebagai pratinjau di komposer.")
-    wait_until(
+    expected = before + len(files)
+    target.set_input_files(files)
+
+    if not wait_until(page, lambda: count_blob_images(dialog) >= expected, timeout=60):
+        raise RuntimeError(
+            f"{label or 'Bagian ini'}: pratinjau gambar tidak muncul "
+            f"({count_blob_images(dialog) - before} dari {len(files)})."
+        )
+    if not wait_until(
         page,
-        lambda: dialog.get_by_text(re.compile(r"mengunggah|uploading", re.I)).count() == 0,
-        timeout=60,
-    )
+        lambda: count_ready_previews(dialog) >= expected and not upload_in_progress(dialog),
+        timeout=120,
+    ):
+        raise RuntimeError(
+            f"{label or 'Bagian ini'}: unggahan gambar belum selesai; posting dibatalkan."
+        )
     page.wait_for_timeout(2000)
 
 
@@ -127,10 +207,34 @@ def type_and_verify(page, dialog, text: str) -> None:
         raise RuntimeError("Teks tidak masuk ke editor Threads.")
 
 
-def submit(page, dialog) -> None:
-    button = send_button(dialog)
-    if button.get_attribute("aria-disabled") == "true":
-        raise RuntimeError("Tombol Kirim nonaktif, posting dibatalkan.")
+def submit(page, dialog, label: str = "Bagian ini") -> None:
+    # Jangan pernah klik Kirim selagi gambar masih diunggah.
+    if not wait_until(page, lambda: not upload_in_progress(dialog), timeout=120):
+        raise RuntimeError(f"{label}: unggahan gambar belum selesai; posting dibatalkan.")
+
+    # Kasus 1: tombol tidak ada sama sekali (UI berubah / komposer tertutup).
+    button = find_send_button(dialog)
+    if button is None:
+        raise RuntimeError(
+            f"{label}: tombol Kirim tidak ditemukan di komposer "
+            "(kemungkinan UI Threads berubah atau komposer tertutup); posting dibatalkan."
+        )
+
+    # Kasus 2: tombol ada tapi masih nonaktif.
+    def send_ready() -> bool:
+        current = find_send_button(dialog)
+        return current is not None and current.get_attribute("aria-disabled") != "true"
+
+    if not wait_until(page, send_ready, timeout=45):
+        if find_send_button(dialog) is None:
+            raise RuntimeError(
+                f"{label}: tombol Kirim hilang saat menunggu aktif; posting dibatalkan."
+            )
+        raise RuntimeError(
+            f"{label}: tombol Kirim nonaktif (aria-disabled=true); posting dibatalkan."
+        )
+
+    button = find_send_button(dialog) or button
     button.click(timeout=15000)
     dialog.wait_for(state="hidden", timeout=90000)
     page.wait_for_timeout(4000)
@@ -180,8 +284,9 @@ def publish_root(page, post: dict) -> str | None:
     type_and_verify(page, dialog, post["text"].strip())
     image_files = resolve_image_files(post.get("image_paths", []))
     if image_files:
-        attach_images(page, dialog, image_files)
-    submit(page, dialog)
+        attach_images(page, dialog, image_files, label="Post 1")
+        print(f"  #1: {len(image_files)} gambar diunggah")
+    submit(page, dialog, label="Post 1")
 
     page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=45000)
     page.wait_for_timeout(4000)
@@ -197,7 +302,7 @@ def publish_root(page, post: dict) -> str | None:
     return find_post_url(page, post["text"].strip()[:30])
 
 
-def publish_reply(page, parent_url: str, post: dict) -> str | None:
+def publish_reply(page, parent_url: str, post: dict, label: str = "Reply") -> str | None:
     """Balas postingan induk dengan satu bagian, kembalikan permalink balasan."""
     page.goto(parent_url, wait_until="domcontentloaded", timeout=60000)
     page.wait_for_timeout(5000)
@@ -223,9 +328,9 @@ def publish_reply(page, parent_url: str, post: dict) -> str | None:
 
     image_files = resolve_image_files(post.get("image_paths", []))
     if image_files:
-        attach_images(page, dialog, image_files)
+        attach_images(page, dialog, image_files, label=label)
 
-    submit(page, dialog)
+    submit(page, dialog, label=label)
 
     page.reload(wait_until="domcontentloaded")
     page.wait_for_timeout(5000)
@@ -254,7 +359,7 @@ def main():
     args = parser.parse_args()
 
     if args.dry_run:
-        sys.exit(dry_run(args.queue))
+        sys.exit(dry_run(args.queue, check_images=args.check_images))
 
     with open(args.queue, "r", encoding="utf-8") as f:
         queue = json.load(f)
@@ -271,6 +376,23 @@ def main():
     for idx, p in enumerate(posts, start=1):
         if len(p["text"].strip()) > 500:
             raise ValueError(f"Post #{idx} pada {target_item.get('id')} melebihi 500 karakter.")
+
+    # Pre-flight gambar: jangan mulai posting root kalau ada gambar hilang,
+    # supaya tidak ada utas yang tayang setengah jadi.
+    for idx, p in enumerate(posts, start=1):
+        files, problems = collect_image_files(p.get("image_paths") or [])
+        if problems:
+            raise ValueError(
+                f"Post #{idx} pada {target_item.get('id')}: path gambar bermasalah -> "
+                + "; ".join(problems)
+            )
+        if files:
+            print(f"  #{idx}: {len(files)} gambar")
+        if len(files) > MAX_IMAGES_PER_POST:
+            raise ValueError(
+                f"Post #{idx} pada {target_item.get('id')}: {len(files)} gambar, "
+                f"maksimal {MAX_IMAGES_PER_POST}."
+            )
 
     session_path = get_session_path()
     print(f"Memproses utas: {target_item.get('id')} ({len(posts)} bagian)")
@@ -311,7 +433,7 @@ def main():
                 if not parent_url:
                     raise RuntimeError(f"Permalink bagian #{idx - 1} tidak ditemukan, percabangan dihentikan.")
                 images = resolve_image_files(post.get("image_paths", []))
-                new_url = publish_reply(page, parent_url, post)
+                new_url = publish_reply(page, parent_url, post, label=f"Reply {idx - 1}")
                 print(f"  #{idx}: tayang sebagai balasan" + (f" ({new_url})" if new_url else ""))
                 parent_url = new_url
                 if images:

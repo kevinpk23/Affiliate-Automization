@@ -2,14 +2,65 @@
 
 import json
 import os
+from pathlib import Path
 from urllib.parse import urlparse
 
 MAX_TEXT_LENGTH = 500
+
+IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
+# Threads menolak/me-resize gambar yang terlalu besar; 8 MB adalah batas aman.
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_IMAGES_PER_POST = 10
 
 
 def load_queue(path: str) -> list:
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def collect_image_files(image_paths) -> tuple[list[str], list[str]]:
+    """Ubah `image_paths` menjadi daftar file gambar + daftar path bermasalah.
+
+    Setiap entri boleh berupa file gambar langsung, folder batch
+    (`images/<batch-id>/`), atau subfolder per bagian
+    (`images/<batch-id>/post1/`, `.../reply1/`, `.../reply2/`).
+    Subfolder ditelusuri rekursif, urutan file dipertahankan dan duplikat dibuang.
+    """
+    files: list[str] = []
+    problems: list[str] = []
+
+    for raw in image_paths or []:
+        if not isinstance(raw, str) or not raw.strip():
+            problems.append(f"{raw!r} (path kosong/bukan string)")
+            continue
+
+        path = Path(raw.strip())
+        if path.is_dir():
+            found = sorted(
+                f
+                for f in path.rglob("*")
+                if f.is_file() and f.suffix.lower() in IMAGE_EXTS
+            )
+            if not found:
+                problems.append(f"{raw} (folder tanpa gambar {sorted(IMAGE_EXTS)})")
+            files.extend(str(f) for f in found)
+        elif path.is_file():
+            if path.suffix.lower() in IMAGE_EXTS:
+                files.append(str(path))
+            else:
+                problems.append(f"{raw} (ekstensi tidak didukung, hanya {sorted(IMAGE_EXTS)})")
+        else:
+            problems.append(f"{raw} (tidak ditemukan)")
+
+    seen: set[str] = set()
+    unique: list[str] = []
+    for f in files:
+        key = os.path.normcase(os.path.abspath(f))
+        if key not in seen:
+            seen.add(key)
+            unique.append(f)
+
+    return unique, problems
 
 
 def validate_post(post, item_id: str, idx: int) -> list:
@@ -37,7 +88,49 @@ def validate_post(post, item_id: str, idx: int) -> list:
             if parsed.scheme not in ("http", "https") or not parsed.netloc:
                 errors.append(f"{label}: 'image_url' bukan URL http(s) yang valid: {image_url}")
 
+    image_paths = post.get("image_paths")
+    if image_paths is not None:
+        if not isinstance(image_paths, list):
+            errors.append(f"{label}: 'image_paths' harus berupa array string")
+        elif not all(isinstance(p, str) for p in image_paths):
+            errors.append(f"{label}: 'image_paths' hanya boleh berisi string path")
+        elif not image_paths:
+            errors.append(f"{label}: 'image_paths' kosong; hapus field jika tanpa gambar")
+
     return errors
+
+
+def image_warnings(post, item_id: str, idx: int) -> list:
+    """Peringatan (bukan error) soal gambar: path hilang, ukuran, atau jumlah."""
+    if not isinstance(post, dict):
+        return []
+
+    paths = post.get("image_paths")
+    if not paths or not isinstance(paths, list):
+        return []
+
+    label = f"{item_id} post #{idx}"
+    files, problems = collect_image_files(paths)
+    warnings = [f"{label}: gambar tidak dipakai -> {problem}" for problem in problems]
+
+    if len(files) > MAX_IMAGES_PER_POST:
+        warnings.append(
+            f"{label}: {len(files)} gambar, Threads maksimal {MAX_IMAGES_PER_POST} per bagian"
+        )
+
+    for f in files:
+        try:
+            size = os.path.getsize(f)
+        except OSError as exc:
+            warnings.append(f"{label}: {f} tidak bisa dibaca ({exc.__class__.__name__})")
+            continue
+        if size > MAX_IMAGE_BYTES:
+            warnings.append(
+                f"{label}: {f} {size / (1024 * 1024):.1f} MB, melebihi batas "
+                f"{MAX_IMAGE_BYTES // (1024 * 1024)} MB"
+            )
+
+    return warnings
 
 
 def validate_queue(queue) -> list:
@@ -77,6 +170,17 @@ def validate_queue(queue) -> list:
     return errors
 
 
+def collect_warnings(queue) -> list:
+    warnings = []
+    for item in queue:
+        if not isinstance(item, dict):
+            continue
+        item_id = item.get("id") if isinstance(item.get("id"), str) else "Item"
+        for idx, post in enumerate(item.get("posts") or [], start=1):
+            warnings.extend(image_warnings(post, item_id, idx))
+    return warnings
+
+
 def describe_queue(queue: list) -> str:
     lines = [f"Total utas: {len(queue)}"]
     statuses = {}
@@ -92,18 +196,18 @@ def describe_queue(queue: list) -> str:
         for idx, post in enumerate(pending.get("posts", []), start=1):
             text = post.get("text", "").strip().replace("\n", " ")
             preview = text if len(text) <= 80 else text[:77] + "..."
+            files, _problems = collect_image_files(post.get("image_paths") or [])
             image = post.get("image_url") or ""
-            lines.append(
-                f"  #{idx} [{len(text)} char]"
-                + (f" + gambar {image}" if image else "")
-                + f" | {preview}"
-            )
+            detail = f" + gambar {image}" if image else ""
+            if files:
+                detail += f" + {len(files)} file lokal"
+            lines.append(f"  #{idx} [{len(text)} char]{detail} | {preview}")
     else:
         lines.append("Tidak ada utas berstatus 'pending'.")
     return "\n".join(lines)
 
 
-def dry_run(queue_file: str) -> int:
+def dry_run(queue_file: str, check_images: bool = True) -> int:
     """Cetak hasil validasi + ringkasan. Kembalikan 0 jika valid, 1 jika ada error."""
     print(f"[dry-run] Memvalidasi {queue_file} (tidak ada yang diposting)")
 
@@ -125,6 +229,16 @@ def dry_run(queue_file: str) -> int:
         return 1
 
     print("[dry-run] Valid: struktur antrean OK")
+
+    if check_images:
+        warnings = collect_warnings(queue)
+        if warnings:
+            print(f"[dry-run] Peringatan gambar: {len(warnings)}")
+            for warn in warnings:
+                print(f"  ! {warn}")
+        else:
+            print("[dry-run] Peringatan gambar: tidak ada (semua path ada & ukuran wajar)")
+
     print(describe_queue(queue))
     return 0
 
@@ -140,6 +254,13 @@ def add_dry_run_arg(parser, default_queue: str) -> None:
         default=default_queue,
         help=f"Path file antrean (default: {default_queue}).",
     )
+    parser.add_argument(
+        "--no-check-images",
+        dest="check_images",
+        action="store_false",
+        help="Lewati peringatan path/ukuran gambar saat --dry-run.",
+    )
+    parser.set_defaults(check_images=True)
 
 
 if __name__ == "__main__":
@@ -148,5 +269,12 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="Validasi threads_queue.json tanpa memposting.")
     parser.add_argument("--queue", default="threads_queue.json", help="Path file antrean.")
+    parser.add_argument(
+        "--no-check-images",
+        dest="check_images",
+        action="store_false",
+        help="Lewati peringatan path/ukuran gambar.",
+    )
+    parser.set_defaults(check_images=True)
     args = parser.parse_args()
-    sys.exit(dry_run(args.queue))
+    sys.exit(dry_run(args.queue, check_images=args.check_images))
