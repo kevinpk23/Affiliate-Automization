@@ -1,4 +1,5 @@
 import argparse
+import atexit
 import json
 import os
 import re
@@ -48,13 +49,38 @@ def resolve_image_files(image_paths: list[str]) -> list[str]:
     return files
 
 
+# Berkas sementara (mis. salinan sesi dari env) yang harus dihapus saat proses selesai.
+_TEMP_FILES: list[str] = []
+
+
+def _remove_file(path: str) -> None:
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _cleanup_temp_files() -> None:
+    """Bersihkan berkas sementara agar sesi tidak tertinggal di disk."""
+    while _TEMP_FILES:
+        _remove_file(_TEMP_FILES.pop())
+
+
+atexit.register(_cleanup_temp_files)
+
+
 def get_session_path() -> str:
     env_session = os.getenv("THREADS_SESSION_JSON")
     if env_session:
-        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8")
-        tmp.write(env_session)
-        tmp.close()
-        return tmp.name
+        fd, path = tempfile.mkstemp(prefix="threads_session_", suffix=".json")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(env_session)
+        except Exception:
+            _remove_file(path)
+            raise
+        _TEMP_FILES.append(path)
+        return path
     if os.path.exists(LOCAL_SESSION_FILE):
         return LOCAL_SESSION_FILE
     raise FileNotFoundError("Session tidak ditemukan. Set THREADS_SESSION_JSON atau jalankan save_session.py.")
