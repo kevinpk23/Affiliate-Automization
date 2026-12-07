@@ -1,4 +1,5 @@
 threads_session.json
+.env
 debug_error.png
 .venv/
 .threads-profile/

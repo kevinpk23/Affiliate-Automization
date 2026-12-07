@@ -35,6 +35,8 @@ jobs:
       - name: Run Threads Playwright publisher
         env:
           THREADS_SESSION_JSON: ${{ secrets.THREADS_SESSION_JSON }}
+          # Kosong = pakai Chromium lokal; isi secret untuk browser Browserless.
+          BROWSERLESS_TOKEN: ${{ secrets.BROWSERLESS_TOKEN }}
         run: python post_threads_playwright.py
 
       - name: Upload debug screenshot on failure

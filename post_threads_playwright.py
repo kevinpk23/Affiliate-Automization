@@ -8,6 +8,7 @@ import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from playwright.sync_api import sync_playwright
 
@@ -21,6 +22,14 @@ from queue_validation import (
 QUEUE_FILE = "threads_queue.json"
 LOCAL_SESSION_FILE = "threads_session.json"
 BASE_URL = "https://www.threads.com"
+
+# Browser remote Browserless (https://docs.browserless.io/baas/quick-start).
+# Token dibaca dari env / .env, tidak pernah ditulis di kode.
+BROWSERLESS_TOKEN_ENV = "BROWSERLESS_TOKEN"
+BROWSERLESS_ENDPOINT_ENV = "BROWSERLESS_ENDPOINT"
+DEFAULT_BROWSERLESS_ENDPOINT = "wss://production-sfo.browserless.io"
+# Jalur protokol Playwright native, dipakai bila koneksi CDP gagal.
+BROWSERLESS_NATIVE_PATH = "/chromium/playwright"
 
 TEXTBOX = 'div[role="textbox"], [contenteditable="true"]'
 REPLY_BOX = 'div[role="textbox"][aria-placeholder*="Balas"], div[role="textbox"][aria-placeholder*="Reply"]'
@@ -86,8 +95,65 @@ def get_session_path() -> str:
     raise FileNotFoundError("Session tidak ditemukan. Set THREADS_SESSION_JSON atau jalankan save_session.py.")
 
 
+def load_env_file(path: str = ".env") -> None:
+    """Muat `KEY=VALUE` dari file .env bila ada (env yang sudah diset tidak ditimpa)."""
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            key = key.strip()
+            if key and key not in os.environ:
+                os.environ[key] = value.strip().strip('"').strip("'")
+
+
+def browserless_endpoint() -> str | None:
+    """Endpoint CDP Browserless (token di query string), atau None bila token kosong."""
+    token = os.getenv(BROWSERLESS_TOKEN_ENV, "").strip()
+    if not token:
+        return None
+    endpoint = os.getenv(BROWSERLESS_ENDPOINT_ENV, "").strip() or DEFAULT_BROWSERLESS_ENDPOINT
+    separator = "&" if "?" in endpoint else "?"
+    return f"{endpoint}{separator}token={quote(token, safe='')}"
+
+
+def browserless_native_endpoint(endpoint: str) -> str:
+    """Versi protokol Playwright native dari endpoint CDP (token tetap di query)."""
+    head, _, query = endpoint.partition("?")
+    return f"{head.rstrip('/')}{BROWSERLESS_NATIVE_PATH}?{query}"
+
+
+def connect_browserless(p):
+    """Sambung ke browser Browserless: CDP dulu, lalu protokol Playwright native."""
+    endpoint = browserless_endpoint()
+    if not endpoint:
+        return None
+    # Jangan cetak endpoint utuh: query string-nya berisi token.
+    print(f"Menggunakan Browserless ({endpoint.split('?')[0]})")
+    try:
+        # CDP tidak bergantung versi Playwright client (cara yang direkomendasikan).
+        return p.chromium.connect_over_cdp(endpoint)
+    except Exception as cdp_error:
+        print(f"  CDP gagal ({type(cdp_error).__name__}); mencoba protokol Playwright native.")
+        try:
+            return p.chromium.connect(browserless_native_endpoint(endpoint))
+        except Exception as native_error:
+            # Pesan exception bisa memuat URL + token, jadi hanya jenisnya yang dilaporkan.
+            raise RuntimeError(
+                "Gagal menyambung ke Browserless lewat CDP maupun protokol Playwright "
+                f"({type(cdp_error).__name__} / {type(native_error).__name__}). "
+                "Periksa BROWSERLESS_TOKEN dan koneksi jaringan."
+            ) from native_error
+
+
 def launch_browser(p):
-    """Pakai Chrome yang terinstall; fallback ke Chromium bawaan Playwright."""
+    """Browser Browserless bila BROWSERLESS_TOKEN diset; jika tidak Chrome lokal."""
+    remote = connect_browserless(p)
+    if remote:
+        return remote
     try:
         return p.chromium.launch(headless=True, channel="chrome")
     except Exception:
@@ -383,6 +449,7 @@ def main():
         help="Permalink bagian #1 yang sudah tayang; bagian berikutnya dikirim sebagai balasan.",
     )
     args = parser.parse_args()
+    load_env_file()
 
     if args.dry_run:
         sys.exit(dry_run(args.queue, check_images=args.check_images))
