@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -15,22 +16,67 @@ MAX_IMAGE_BYTES = 8 * 1024 * 1024
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
-def resolve_image_paths(batch_id: str, has_image_link: bool, images_dir: Path) -> dict[int, list[str]]:
-    """Petakan folder/file lokal images/<batch_id> ke Post 1 atau subfolder post1/reply1/reply2."""
-    mapping: dict[int, list[str]] = {}
-    batch_dir = images_dir / batch_id
+def make_folder_name(batch_id: str, post_1_text: str, max_slug_len: int = 45) -> str:
+    """Buat nama folder aman: '<batch_id> - <potongan awal Post 1>'."""
+    clean = re.sub(r'[\\/:*?"<>|\r\n]+', " ", post_1_text).strip()
+    clean = re.sub(r"\s+", " ", clean)
+    if len(clean) > max_slug_len:
+        clean = clean[:max_slug_len].rsplit(" ", 1)[0].rstrip(".,!?-")
+    return f"{batch_id} - {clean}" if clean else batch_id
 
-    if batch_dir.is_dir():
+
+def find_batch_dir(batch_id: str, images_dir: Path) -> Path | None:
+    """Cari folder images/<batch_id> atau images/<batch_id> - ..."""
+    exact = images_dir / batch_id
+    if exact.is_dir():
+        return exact
+    if images_dir.is_dir():
+        for entry in sorted(images_dir.iterdir()):
+            if entry.is_dir() and (
+                entry.name == batch_id or entry.name.startswith(f"{batch_id} - ")
+            ):
+                return entry
+    return None
+
+
+def prepare_image_folders(
+    items: list[dict[str, Any]], images_dir: Path, only_affiliate: bool = False
+) -> None:
+    """Buatkan folder lokal di images/ untuk setiap draf yang Disetujui."""
+    images_dir.mkdir(parents=True, exist_ok=True)
+    created = 0
+    for item in items:
+        batch_id = item["batch_id"]
+        if only_affiliate and item.get("tipe", "").lower() != "affiliate":
+            continue
+        if find_batch_dir(batch_id, images_dir) is not None:
+            continue
+
+        folder_name = make_folder_name(batch_id, item.get("post_1", ""))
+        target_dir = images_dir / folder_name
+        target_dir.mkdir(parents=True, exist_ok=True)
+        created += 1
+        print(f"Folder dibuat: {target_dir.as_posix()}/")
+
+    print(f"Selesai: {created} folder baru disiapkan di {images_dir.as_posix()}/.")
+
+
+def resolve_image_paths(batch_id: str, images_dir: Path) -> dict[int, list[str]]:
+    """Petakan folder images/<batch_id>... ke Post 1 atau subfolder post1/reply1/reply2."""
+    mapping: dict[int, list[str]] = {}
+    batch_dir = find_batch_dir(batch_id, images_dir)
+
+    if batch_dir is not None:
         subfolder_map = {"post1": 0, "reply1": 1, "reply2": 2}
         found_subfolder = False
         for folder_name, post_idx in subfolder_map.items():
             sub_dir = batch_dir / folder_name
             if sub_dir.is_dir() and any(sub_dir.iterdir()):
-                mapping[post_idx] = [f"{images_dir.as_posix()}/{batch_id}/{folder_name}"]
+                mapping[post_idx] = [sub_dir.as_posix()]
                 found_subfolder = True
 
         if not found_subfolder and any(batch_dir.iterdir()):
-            mapping[0] = [f"{images_dir.as_posix()}/{batch_id}"]
+            mapping[0] = [batch_dir.as_posix()]
         return mapping
 
     for ext in ALLOWED_IMAGE_EXTENSIONS:
@@ -39,8 +85,6 @@ def resolve_image_paths(batch_id: str, has_image_link: bool, images_dir: Path) -
             mapping[0] = [candidate.as_posix()]
             return mapping
 
-    if has_image_link:
-        mapping[0] = [f"{images_dir.as_posix()}/{batch_id}"]
     return mapping
 
 
@@ -146,8 +190,7 @@ def sync_sheet_to_queue(
             continue
 
         raw_parts = [item.get("post_1", ""), item.get("reply_1", ""), item.get("reply_2", "")]
-        has_image_link = bool(item.get("link_gambar", ""))
-        image_map = resolve_image_paths(batch_id, has_image_link, images_dir)
+        image_map = resolve_image_paths(batch_id, images_dir)
 
         posts: list[dict[str, Any]] = []
         for idx, text in enumerate(raw_parts):
@@ -222,6 +265,11 @@ def main() -> None:
         action="store_true",
         help="Lewati error jika folder images/<Batch ID> belum ada di lokal.",
     )
+    parser.add_argument(
+        "--prepare-folders",
+        action="store_true",
+        help="Buat folder images/<Batch ID> - <awal Post 1>/ untuk draf Disetujui, tanpa menyentuh antrean.",
+    )
     args = parser.parse_args()
 
     if not args.url or not args.token:
@@ -230,6 +278,11 @@ def main() -> None:
             file=sys.stderr,
         )
         sys.exit(2)
+
+    if args.prepare_folders:
+        items = fetch_approved_rows(args.url, args.token)
+        prepare_image_folders(items, args.images_dir)
+        sys.exit(0)
 
     sys.exit(
         sync_sheet_to_queue(
