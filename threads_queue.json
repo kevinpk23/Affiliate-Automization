@@ -562,13 +562,15 @@
   },
   {
     "id": "b3-org-002",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "Kalau lagi deadline mepet tapi laptop tiba-tiba lemot kalian tipe yang langsung ambil napas bikin kopi dulu atau tetep dipaksain sambil misuh dalam hati?"
       }
     ],
-    "scheduled_at": "2026-12-11T15:30:00+07:00"
+    "scheduled_at": "2026-12-11T15:30:00+07:00",
+    "posted_at": "2026-12-12T02:20:26.710633+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg0dy0HFIwO"
   },
   {
     "id": "b3-org-003",
