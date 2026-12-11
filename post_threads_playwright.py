@@ -6,7 +6,7 @@ import re
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
 
@@ -18,6 +18,7 @@ from queue_validation import (
     collect_image_files,
     dry_run,
 )
+from schedule_guard import WIB, is_cooldown_active, pick_next_due_thread
 
 QUEUE_FILE = "threads_queue.json"
 LOCAL_SESSION_FILE = "threads_session.json"
@@ -299,6 +300,58 @@ def type_and_verify(page, dialog, text: str) -> None:
         raise RuntimeError("Teks tidak masuk ke editor Threads.")
 
 
+def set_topic_tag(page, topic_tag: str) -> None:
+    """Isi kolom 'Tambahkan topik' / 'Add a topic' pada komposer Post 1 Threads."""
+    tag = (topic_tag or "").strip().lstrip("#")
+    if not tag:
+        return
+
+    topic_selectors = [
+        'input[placeholder*="Tambahkan topik" i]',
+        'input[placeholder*="Add a topic" i]',
+        'input[aria-label*="topik" i]',
+        'input[aria-label*="topic" i]',
+    ]
+
+    topic_input = None
+    for sel in topic_selectors:
+        loc = page.locator(sel).first
+        if loc.count() > 0 and loc.is_visible():
+            topic_input = loc
+            break
+
+    # Jika awalnya berupa tombol teks, klik dulu agar input muncul.
+    if topic_input is None:
+        trigger = page.get_by_text("Tambahkan topik", exact=False).or_(
+            page.get_by_text("Add a topic", exact=False)
+        ).first
+        if trigger.count() > 0 and trigger.is_visible():
+            trigger.click()
+            page.wait_for_timeout(400)
+            for sel in topic_selectors:
+                loc = page.locator(sel).first
+                if loc.count() > 0 and loc.is_visible():
+                    topic_input = loc
+                    break
+
+    if topic_input is None:
+        print(f"Peringatan: input Topic Tag tidak ditemukan, lewati tag '{tag}'.")
+        return
+
+    topic_input.click()
+    topic_input.fill(tag)
+    page.wait_for_timeout(800)
+
+    # Pilih saran topik pertama jika dropdown muncul, jika tidak tekan Enter.
+    suggestion = page.locator('[role="listbox"] [role="option"], [role="menu"] [role="menuitem"]').first
+    if suggestion.count() > 0 and suggestion.is_visible():
+        suggestion.click()
+    else:
+        topic_input.press("Enter")
+
+    page.wait_for_timeout(400)
+
+
 def submit(page, dialog, label: str = "Bagian ini") -> None:
     # Jangan pernah klik Kirim selagi gambar masih diunggah.
     if not wait_until(page, lambda: not upload_in_progress(dialog), timeout=120):
@@ -332,8 +385,18 @@ def submit(page, dialog, label: str = "Bagian ini") -> None:
     page.wait_for_timeout(4000)
 
 
-def find_post_url(page, needle: str, timeout: float = 30) -> str | None:
-    """Cari permalink postingan yang memuat potongan teks tertentu di halaman profil."""
+def _compact(text: str) -> str:
+    """Buang semua spasi dan samakan huruf kecil untuk pencocokan teks."""
+    return re.sub(r"\s+", "", text).lower()
+
+
+def find_post_url(page, needle: str, timeout: float = 45) -> str | None:
+    """Cari permalink postingan yang memuat potongan teks tertentu di halaman profil.
+
+    Spasi diabaikan saat mencocokkan, karena Threads memecah mention/hashtag ke
+    baris sendiri sehingga teks utuh tidak lagi berurutan persis.
+    """
+    needle = _compact(needle)[:40]
     end = time.time() + timeout
     while time.time() < end:
         found = page.evaluate(
@@ -343,7 +406,7 @@ def find_post_url(page, needle: str, timeout: float = 30) -> str | None:
                     let box = a;
                     for (let i = 0; i < 8 && box.parentElement; i++) {
                         box = box.parentElement;
-                        const text = (box.innerText || '');
+                        const text = (box.innerText || '').replace(/\\s+/g, '').toLowerCase();
                         if (text.includes(needle)) {
                             const href = a.getAttribute('href');
                             if (href && href.includes('/post/')) return href;
@@ -361,7 +424,7 @@ def find_post_url(page, needle: str, timeout: float = 30) -> str | None:
     return None
 
 
-def publish_root(page, post: dict) -> str | None:
+def publish_root(page, post: dict, topic_tag: str | None = None) -> str | None:
     """Publikasikan bagian pertama lewat komposer, kembalikan permalink-nya."""
     if not open_composer(page):
         raise RuntimeError(
@@ -378,6 +441,9 @@ def publish_root(page, post: dict) -> str | None:
     if image_files:
         attach_images(page, dialog, image_files, label="Post 1")
         print(f"  #1: {len(image_files)} gambar diunggah")
+    if topic_tag:
+        set_topic_tag(page, topic_tag)
+        print(f"  #1: topik '{topic_tag.lstrip('#')}' dipasang")
     submit(page, dialog, label="Post 1")
 
     page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=45000)
@@ -448,6 +514,12 @@ def main():
         "--post-url",
         help="Permalink bagian #1 yang sudah tayang; bagian berikutnya dikirim sebagai balasan.",
     )
+    parser.add_argument(
+        "--min-cooldown",
+        type=int,
+        default=60,
+        help="Jeda minimal (menit) setelah posting terakhir pada mode otomatis (default: 60).",
+    )
     args = parser.parse_args()
     load_env_file()
 
@@ -457,13 +529,22 @@ def main():
     with open(args.queue, "r", encoding="utf-8") as f:
         queue = json.load(f)
 
-    target_item = pick_target_item(queue, args.item)
-    if not target_item:
-        if args.item:
+    if args.item:
+        # Mode manual: lewati cooldown/jadwal untuk satu ID tertentu.
+        target_item = pick_target_item(queue, args.item)
+        if not target_item:
             print(f"Utas dengan id {args.item!r} tidak ada di antrean.")
-        else:
-            print("Tidak ada utas berstatus 'pending' di antrean.")
-        return
+            return
+    else:
+        blocked, reason = is_cooldown_active(queue, min_cooldown_minutes=args.min_cooldown)
+        if blocked:
+            print(reason)
+            sys.exit(0)
+
+        target_item = pick_next_due_thread(queue)
+        if not target_item:
+            print("Belum ada antrean yang jatuh tempo.")
+            sys.exit(0)
 
     posts = target_item.get("posts", [])
     for idx, p in enumerate(posts, start=1):
@@ -517,7 +598,7 @@ def main():
                 print(f"  #1: sudah tayang ({parent_url})")
                 remaining = list(enumerate(posts[1:], start=2))
             else:
-                root_url = publish_root(page, posts[0])
+                root_url = publish_root(page, posts[0], target_item.get("topic_tag"))
                 print(f"  #1: tayang" + (f" ({root_url})" if root_url else ""))
                 parent_url = root_url
                 remaining = list(enumerate(posts[1:], start=2))
@@ -546,7 +627,7 @@ def main():
         browser.close()
 
     target_item["status"] = "posted"
-    target_item["posted_at"] = datetime.now(timezone.utc).isoformat()
+    target_item["posted_at"] = datetime.now(WIB).isoformat()
 
     with open(args.queue, "w", encoding="utf-8") as f:
         json.dump(queue, f, indent=2, ensure_ascii=False)

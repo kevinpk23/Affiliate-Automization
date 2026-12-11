@@ -51,7 +51,48 @@ ke `threads_session.json`. Untuk GitHub Actions, isi isi file tersebut ke secret
 - `image_paths` (opsional) berisi file gambar (`.jpg/.jpeg/.png/.webp`) atau folder;
   folder ditelusuri rekursif, maksimal 10 gambar dan 8 MB per file per bagian.
 - `image_url` (opsional, hanya untuk `post_threads.py`) berisi URL http(s).
-- Satu eksekusi memproses **satu** item: `--item <id>` atau item `pending` pertama.
+- `scheduled_at` (opsional) berisi waktu ISO WIB, mis. `2026-12-11T11:30:00+07:00`.
+  Item `pending` tanpa `scheduled_at` dianggap sudah jatuh tempo.
+- `topic_tag` (opsional) diisi dari kolom `Topic Tag` di Sheet. Tag dipasang di
+  Post 1 saja, tanda `#` di awal dibuang; sel `-` dianggap kosong.
+- Satu eksekusi memproses **satu** item: `--item <id>` (manual) atau satu item
+  `pending` yang sudah jatuh tempo dan paling awal jadwalnya.
+
+## Jadwal dan pengaman
+
+`sync_sheet_to_queue.py` mengisi `scheduled_at` dari kolom jadwal di Sheet:
+
+- Nilai ISO dipakai langsung.
+- Nilai `Hari 2 - 11:30` dihitung dari tanggal Hari 1: `--start-date YYYY-MM-DD`,
+  lalu env `SCHEDULE_START_DATE`, lalu kolom tanggal baris, lalu hari ini (WIB).
+
+```bash
+python sync_sheet_to_queue.py --start-date 2026-12-10
+```
+
+Bila kolom jadwal berisi nama slot tanpa jam (mis. `Batch 3 - Slot 1`), pakai
+file jadwal manual: JSON `{batch_id: waktu ISO WIB}` (boleh dibungkus kunci
+`entries`). Nilai di file ini menimpa jadwal dari Sheet.
+
+```bash
+python sync_sheet_to_queue.py --schedule-file schedule_batch3.json
+```
+
+`post_threads_playwright.py` tanpa `--item` memakai `schedule_guard.py`:
+
+- Berhenti tanpa posting bila jarak dari posting terakhir masih di bawah
+  `--min-cooldown` menit (default 60).
+- Hanya memposting satu utas yang jatuh tempo, lalu menandainya `posted` dengan
+  `posted_at` WIB.
+- Bila belum ada yang jatuh tempo, mencetak `Belum ada antrean yang jatuh tempo.`
+
+Untuk PC lokal tanpa GitHub Actions, jalankan penjadwal yang memanggil poster tiap
+60 detik:
+
+```bash
+python run_scheduler.py                # Ctrl+C untuk berhenti
+python run_scheduler.py --once         # coba satu kali
+```
 
 ## Menjalankan
 
@@ -120,6 +161,8 @@ python -m unittest discover -s tests -t . -v
 ## Struktur
 
 - `queue_validation.py` — validasi antrean + peringatan gambar (dipakai kedua publisher).
+- `schedule_guard.py` — cooldown dan pemilihan satu utas yang jatuh tempo.
+- `run_scheduler.py` — penjadwal lokal yang memanggil publisher tiap N menit.
 - `post_threads_playwright.py` — publisher berbasis Playwright.
 - `post_threads.py` — publisher berbasis Meta Graph API.
 - `save_session.py` — login manual + penyimpanan sesi via CDP.

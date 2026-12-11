@@ -2,8 +2,8 @@ name: Threads Playwright Auto Post
 
 on:
   schedule:
-    - cron: "30 1,4,8,11 * * *"
-    - cron: "0 14 * * *"
+    # Cek tiap 15 menit; skrip hanya memposting utas yang `scheduled_at`-nya tiba.
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
