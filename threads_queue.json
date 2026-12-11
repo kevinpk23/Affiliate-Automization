@@ -450,7 +450,7 @@
   },
   {
     "id": "b3-sport-001",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "Buat yang rutin lari atau nge-gym tiap minggu paling males kalau kaos olahraga bau apek karena telat nyuci."
@@ -465,7 +465,9 @@
         "text": "Udah rating 5.0 (1RB+ terjual) di Shopee Mall. Cek di sini: https://s.shopee.co.id/gSJIPZctY"
       }
     ],
-    "scheduled_at": "2026-12-11T11:30:00+07:00"
+    "scheduled_at": "2026-12-11T11:30:00+07:00",
+    "posted_at": "2026-12-11T11:31:37.668240+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dgy3-KKFGqW"
   },
   {
     "id": "b3-sport-002",
