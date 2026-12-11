@@ -628,6 +628,8 @@ def main():
 
     target_item["status"] = "posted"
     target_item["posted_at"] = datetime.now(WIB).isoformat()
+    if parent_url:
+        target_item["post_url"] = parent_url
 
     with open(args.queue, "w", encoding="utf-8") as f:
         json.dump(queue, f, indent=2, ensure_ascii=False)

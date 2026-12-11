@@ -545,7 +545,7 @@
   },
   {
     "id": "b3-org-001",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "TIM LARI PAGI / SORE! Lebih berasa capeknya pas lari jam 5 pagi atau pas sore abis pulang kerja?",
@@ -554,7 +554,9 @@
         ]
       }
     ],
-    "scheduled_at": "2026-12-11T08:30:00+07:00"
+    "scheduled_at": "2026-12-11T08:30:00+07:00",
+    "posted_at": "2026-12-11T09:59:29.548826+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/DgytiCylFRR"
   },
   {
     "id": "b3-org-002",
