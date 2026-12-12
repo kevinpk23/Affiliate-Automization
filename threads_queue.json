@@ -471,7 +471,7 @@
   },
   {
     "id": "b3-sport-002",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "Nemu setelan olahraga 4-in-1 cuma 126 ribuan—langsung dapet jaket half zipper atasan lengan panjang celana pendek sama legging."
@@ -486,7 +486,9 @@
         "text": "Lagi flash sale di Shopee Mall (2RB+ terjual). Linknya di sini: https://s.shopee.co.id/8fUapTnuDQ"
       }
     ],
-    "scheduled_at": "2026-12-11T19:30:00+07:00"
+    "scheduled_at": "2026-12-11T19:30:00+07:00",
+    "posted_at": "2026-12-12T10:08:21.227327+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg1TOmVEi0p"
   },
   {
     "id": "b3-sport-003",
@@ -574,7 +576,7 @@
   },
   {
     "id": "b3-org-003",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "3 trik biar nggak males olahraga abis pulang kerja:"
@@ -586,17 +588,21 @@
         "text": "Begitu udah nyampe rumah duluan biasanya langsung kalah sama kasur. Ada trik lain versi kalian?"
       }
     ],
-    "scheduled_at": "2026-12-11T21:00:00+07:00"
+    "scheduled_at": "2026-12-11T21:00:00+07:00",
+    "posted_at": "2026-12-12T10:09:57.375624+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg1TavHkkHh"
   },
   {
     "id": "b3-org-004",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "Jujur game pertama yang bikin kalian betah begadang berjam-jam waktu masih sekolah dulu apa? Gua dulu rela ke warnet cuma buat ngejar misi."
       }
     ],
-    "scheduled_at": "2026-12-12T08:30:00+07:00"
+    "scheduled_at": "2026-12-12T08:30:00+07:00",
+    "posted_at": "2026-12-12T10:10:33.017937+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg1TlO2ErPh"
   },
   {
     "id": "b3-org-005",
