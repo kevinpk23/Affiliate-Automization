@@ -492,7 +492,7 @@
   },
   {
     "id": "b3-sport-003",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "Sepatu running underrated banget nih—dari Shopee Mall harganya cuma 155 ribuan tapi baru 76 terjual."
@@ -507,7 +507,9 @@
         "text": "Buat yang lagi cari sepatu lari budget hemat tapi tetep proper (size 38–43) cek di sini: https://s.shopee.co.id/4fyS4EHCzv"
       }
     ],
-    "scheduled_at": "2026-12-12T11:30:00+07:00"
+    "scheduled_at": "2026-12-12T11:30:00+07:00",
+    "posted_at": "2026-12-12T17:16:44.283106+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg2ERS9lBiD"
   },
   {
     "id": "b3-sport-004",
