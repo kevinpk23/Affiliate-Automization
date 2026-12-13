@@ -608,13 +608,15 @@
   },
   {
     "id": "b3-org-005",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "Spill 1 opening anime yang menurut kalian nggak pernah boleh di-skip tiap kali nonton dari dulu sampe sekarang!"
       }
     ],
-    "scheduled_at": "2026-12-12T15:30:00+07:00"
+    "scheduled_at": "2026-12-12T15:30:00+07:00",
+    "posted_at": "2026-12-13T09:06:04.646296+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg3xAoaGjU6"
   },
   {
     "id": "b3-org-006",
