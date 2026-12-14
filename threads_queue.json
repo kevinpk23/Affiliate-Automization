@@ -648,7 +648,7 @@
   },
   {
     "id": "b3-org-008",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "Lebih suka nonton bioskop sendirian pas jam kerja sepi atau tetep wajib rame-rame bareng temen pas weekend?",
@@ -657,7 +657,9 @@
         ]
       }
     ],
-    "scheduled_at": "2026-12-13T15:30:00+07:00"
+    "scheduled_at": "2026-12-13T15:30:00+07:00",
+    "posted_at": "2026-12-14T17:15:59.723874+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg7N3wxFEQU"
   },
   {
     "id": "b3-org-009",
