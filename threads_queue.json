@@ -634,13 +634,15 @@
   },
   {
     "id": "b3-org-007",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "Uang paling nggak kerasa abisnya pas akhir tahun biasanya lari ke mana kalau di kalian? Ongkir jajan kopi atau beli barang diskon yang sebenernya nggak butuh-butuh amat?"
       }
     ],
-    "scheduled_at": "2026-12-13T08:30:00+07:00"
+    "scheduled_at": "2026-12-13T08:30:00+07:00",
+    "posted_at": "2026-12-14T17:08:18.583910+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg7M-urlH2k"
   },
   {
     "id": "b3-org-008",
