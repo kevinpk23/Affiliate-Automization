@@ -903,13 +903,15 @@
   },
   {
     "id": "b3-org-018",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Life Threads",
     "scheduled_at": "2026-12-16T14:00:00+07:00",
     "posts": [
       {
         "text": "Cuma butuh 1 kalimat jujur: hal paling receh tapi paling bikin kalian bahagia di akhir bulan apa?"
       }
-    ]
+    ],
+    "posted_at": "2026-12-14T23:10:21.169375+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg72bKCEqmh"
   }
 ]

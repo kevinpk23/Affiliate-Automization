@@ -307,56 +307,100 @@ def type_and_verify(page, dialog, text: str) -> None:
         raise RuntimeError("Teks tidak masuk ke editor Threads.")
 
 
-def set_topic_tag(page, topic_tag: str) -> None:
-    """Isi kolom 'Tambahkan topik' / 'Add a topic' pada komposer Post 1 Threads."""
-    tag = (topic_tag or "").strip().lstrip("#")
+# Kolom topik ada di dalam komposer (dialog), bukan di halaman. Di Threads web
+# Indonesia placeholder-nya "Komunitas atau topik"; versi Inggris
+# "Community or topic". Dulu skrip hanya mencari "Tambahkan topik" sehingga
+# kolom ini tidak pernah ditemukan.
+TOPIC_SELECTORS = [
+    'input[placeholder*="Komunitas atau topik" i]',
+    'input[placeholder*="Community or topic" i]',
+    'input[placeholder*="Tambahkan topik" i]',
+    'input[placeholder*="Add a topic" i]',
+    'input[aria-label*="topik" i]',
+    'input[aria-label*="topic" i]',
+]
+
+TOPIC_OPTION_SELECTORS = (
+    '[role="listbox"] [role="option"], [role="menu"] [role="menuitem"]'
+)
+
+
+def find_topic_input(dialog):
+    """Locator kolom topik di dalam dialog komposer, atau ``None``."""
+    for sel in TOPIC_SELECTORS:
+        loc = dialog.locator(sel).first
+        try:
+            if loc.count() > 0 and loc.is_visible():
+                return loc
+        except Exception:
+            continue
+    return None
+
+
+def set_topic_tag(page, dialog, topic_tag: str) -> bool:
+    """Pasang topic tag pada Post 1 dan pastikan nilainya benar-benar terisi."""
+    tag = (topic_tag or "").strip().lstrip("#").strip()
     if not tag:
-        return
+        return True
 
-    topic_selectors = [
-        'input[placeholder*="Tambahkan topik" i]',
-        'input[placeholder*="Add a topic" i]',
-        'input[aria-label*="topik" i]',
-        'input[aria-label*="topic" i]',
-    ]
+    topic_input = find_topic_input(dialog)
 
-    topic_input = None
-    for sel in topic_selectors:
-        loc = page.locator(sel).first
-        if loc.count() > 0 and loc.is_visible():
-            topic_input = loc
-            break
-
-    # Jika awalnya berupa tombol teks, klik dulu agar input muncul.
+    # Sebagian versi UI menyembunyikan kolom di balik tombol teks.
     if topic_input is None:
-        trigger = page.get_by_text("Tambahkan topik", exact=False).or_(
-            page.get_by_text("Add a topic", exact=False)
+        trigger = dialog.get_by_text("Tambahkan topik", exact=False).or_(
+            dialog.get_by_text("Add a topic", exact=False)
         ).first
-        if trigger.count() > 0 and trigger.is_visible():
-            trigger.click()
-            page.wait_for_timeout(400)
-            for sel in topic_selectors:
-                loc = page.locator(sel).first
-                if loc.count() > 0 and loc.is_visible():
-                    topic_input = loc
-                    break
+        try:
+            if trigger.count() > 0 and trigger.is_visible():
+                trigger.click()
+                page.wait_for_timeout(600)
+                topic_input = find_topic_input(dialog)
+        except Exception:
+            topic_input = None
 
     if topic_input is None:
-        print(f"Peringatan: input Topic Tag tidak ditemukan, lewati tag '{tag}'.")
-        return
+        print(f"Peringatan: kolom topik tidak ditemukan, tag '{tag}' tidak dipasang.")
+        return False
 
     topic_input.click()
-    topic_input.fill(tag)
-    page.wait_for_timeout(800)
+    page.wait_for_timeout(400)
+    page.keyboard.type(tag, delay=80)
+    page.wait_for_timeout(2000)
 
-    # Pilih saran topik pertama jika dropdown muncul, jika tidak tekan Enter.
-    suggestion = page.locator('[role="listbox"] [role="option"], [role="menu"] [role="menuitem"]').first
-    if suggestion.count() > 0 and suggestion.is_visible():
-        suggestion.click()
-    else:
+    # Pilih saran yang teksnya paling cocok; kalau tidak ada, pakai saran pertama.
+    options = dialog.locator(TOPIC_OPTION_SELECTORS)
+    picked = False
+    try:
+        total = min(options.count(), 12)
+        for i in range(total):
+            text = (options.nth(i).inner_text() or "").strip().splitlines()[0].strip()
+            if text.lower() == tag.lower():
+                options.nth(i).click()
+                picked = True
+                break
+        if not picked and options.count() > 0:
+            options.first.click()
+            picked = True
+    except Exception:
+        picked = False
+
+    if not picked:
         topic_input.press("Enter")
 
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(1200)
+
+    try:
+        value = topic_input.input_value().strip()
+    except Exception:
+        value = ""
+
+    if value.lstrip("#").strip().lower() != tag.lower():
+        print(
+            f"Peringatan: tag '{tag}' belum terpasang "
+            f"(isi kolom topik: {value!r})."
+        )
+        return False
+    return True
 
 
 def submit(page, dialog, label: str = "Bagian ini") -> None:
@@ -449,8 +493,10 @@ def publish_root(page, post: dict, topic_tag: str | None = None) -> str | None:
         attach_images(page, dialog, image_files, label="Post 1")
         print(f"  #1: {len(image_files)} gambar diunggah")
     if topic_tag:
-        set_topic_tag(page, topic_tag)
-        print(f"  #1: topik '{topic_tag.lstrip('#')}' dipasang")
+        if set_topic_tag(page, dialog, topic_tag):
+            print(f"  #1: topik '{topic_tag.lstrip('#')}' dipasang")
+        else:
+            print(f"  #1: topik '{topic_tag.lstrip('#')}' GAGAL dipasang, lanjut tanpa tag.")
     submit(page, dialog, label="Post 1")
 
     page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=45000)
