@@ -18,7 +18,13 @@ from queue_validation import (
     collect_image_files,
     dry_run,
 )
-from schedule_guard import WIB, is_cooldown_active, pick_next_due_thread
+from schedule_guard import (
+    DEFAULT_COOLDOWN_MINUTES,
+    MIN_GAP_MINUTES,
+    WIB,
+    is_cooldown_active,
+    pick_next_due_thread,
+)
 
 QUEUE_FILE = "threads_queue.json"
 LOCAL_SESSION_FILE = "threads_session.json"
@@ -517,8 +523,18 @@ def main():
     parser.add_argument(
         "--min-cooldown",
         type=int,
-        default=60,
-        help="Jeda minimal (menit) setelah posting terakhir pada mode otomatis (default: 60).",
+        default=DEFAULT_COOLDOWN_MINUTES,
+        help=(
+            "Jeda minimal (menit) setelah posting terakhir pada mode otomatis "
+            f"(default: {DEFAULT_COOLDOWN_MINUTES})."
+        ),
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help=(
+            f"Tetap posting walau jeda {MIN_GAP_MINUTES} menit sejak utas sebelumnya belum lewat."
+        ),
     )
     args = parser.parse_args()
     load_env_file()
@@ -530,11 +546,19 @@ def main():
         queue = json.load(f)
 
     if args.item:
-        # Mode manual: lewati cooldown/jadwal untuk satu ID tertentu.
+        # Mode manual: jadwal diabaikan untuk satu ID tertentu, tetapi jeda antar
+        # utas tetap dijaga supaya postingan tidak menumpuk dalam satu waktu.
         target_item = pick_target_item(queue, args.item)
         if not target_item:
             print(f"Utas dengan id {args.item!r} tidak ada di antrean.")
             return
+
+        lanjutan_utas = bool(args.post_url) or target_item.get("status") == "posted"
+        if not args.force and not lanjutan_utas:
+            blocked, reason = is_cooldown_active(queue, min_cooldown_minutes=MIN_GAP_MINUTES)
+            if blocked:
+                print(f"{reason} Tambahkan --force kalau tetap mau posting sekarang.")
+                sys.exit(0)
     else:
         blocked, reason = is_cooldown_active(queue, min_cooldown_minutes=args.min_cooldown)
         if blocked:

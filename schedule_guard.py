@@ -12,6 +12,14 @@ from typing import Any
 # Waktu Indonesia Barat (UTC+7), zona waktu akun Threads.
 WIB = timezone(timedelta(hours=7))
 
+# Jeda minimal antar utas berbeda (menit). Ini batas bawah keras: dua utas tidak
+# boleh tayang lebih rapat dari ini, baik lewat jalur otomatis maupun `--item`.
+MIN_GAP_MINUTES = 30
+
+# Mode otomatis memakai jeda lebih longgar dari batas bawah, karena slot jadwal
+# berjarak 90 menit. Tujuannya menjaga pola tayang tetap manusiawi.
+DEFAULT_COOLDOWN_MINUTES = 60
+
 # 'Hari 2 - 11:30' / 'hari 12 - 09:05'
 SCHEDULE_PATTERN = re.compile(r"^Hari\s+(\d+)\s*-\s*(\d{1,2}):(\d{2})$", re.I)
 
@@ -47,10 +55,13 @@ def parse_target_schedule(jadwal_str: str, start_date: date) -> str | None:
 
 def is_cooldown_active(
     queue: list[dict[str, Any]],
-    min_cooldown_minutes: int = 60,
+    min_cooldown_minutes: int = MIN_GAP_MINUTES,
     now: datetime | None = None,
 ) -> tuple[bool, str]:
-    """Cegah double-post beruntun jika baru saja posting."""
+    """Cegah dua utas tayang terlalu rapat setelah posting terakhir.
+
+    Default memakai `MIN_GAP_MINUTES` (30 menit).
+    """
     now = now or datetime.now(WIB)
     posted_times = [
         dt

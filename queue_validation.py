@@ -2,8 +2,11 @@
 
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
+
+from schedule_guard import MIN_GAP_MINUTES, WIB, parse_iso_wib
 
 MAX_TEXT_LENGTH = 500
 
@@ -181,6 +184,47 @@ def collect_warnings(queue) -> list:
     return warnings
 
 
+def schedule_warnings(queue, min_gap_minutes: int = MIN_GAP_MINUTES) -> list:
+    """Peringatan bila jadwal membuat dua utas tayang terlalu rapat.
+
+    Rantai yang diperiksa: waktu posting terakhir, lalu semua utas pending yang
+    punya `scheduled_at`, berurutan. Jeda di bawah `min_gap_minutes` dianggap
+    menumpuk dan bisa menurunkan performa akun.
+    """
+    if not isinstance(queue, list):
+        return []
+
+    upcoming: list[tuple[datetime, str]] = []
+    last_posted: tuple[datetime, str] | None = None
+
+    for item in queue:
+        if not isinstance(item, dict):
+            continue
+        item_id = item.get("id") if isinstance(item.get("id"), str) else "Item"
+        status = item.get("status")
+        if status == "pending":
+            dt = parse_iso_wib(item.get("scheduled_at"))
+            if dt is not None:
+                upcoming.append((dt, item_id))
+        elif status == "posted":
+            dt = parse_iso_wib(item.get("posted_at"))
+            if dt is not None and (last_posted is None or dt > last_posted[0]):
+                last_posted = (dt, item_id)
+
+    upcoming.sort(key=lambda pair: pair[0])
+    chain = ([last_posted] if last_posted else []) + upcoming
+
+    warnings = []
+    for (a_dt, a_id), (b_dt, b_id) in zip(chain, chain[1:]):
+        gap_minutes = (b_dt - a_dt).total_seconds() / 60
+        if gap_minutes < min_gap_minutes:
+            warnings.append(
+                f"jadwal {a_id} -> {b_id} hanya {gap_minutes:.0f} menit "
+                f"(minimal {min_gap_minutes} menit)"
+            )
+    return warnings
+
+
 def describe_queue(queue: list) -> str:
     lines = [f"Total utas: {len(queue)}"]
     statuses = {}
@@ -229,6 +273,14 @@ def dry_run(queue_file: str, check_images: bool = True) -> int:
         return 1
 
     print("[dry-run] Valid: struktur antrean OK")
+
+    rapat = schedule_warnings(queue)
+    if rapat:
+        print(f"[dry-run] Peringatan jeda jadwal: {len(rapat)}")
+        for warn in rapat:
+            print(f"  ! {warn}")
+    else:
+        print(f"[dry-run] Peringatan jeda jadwal: tidak ada (semua jeda >= {MIN_GAP_MINUTES} menit)")
 
     if check_images:
         warnings = collect_warnings(queue)

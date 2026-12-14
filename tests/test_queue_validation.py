@@ -203,6 +203,33 @@ class ImageWarningsTests(TempDirTestCase):
         self.assertEqual(len(qv.collect_warnings(queue)), 1)
 
 
+class ScheduleWarningTests(unittest.TestCase):
+    def test_close_schedule_warns(self):
+        queue = [
+            make_item("a"),
+            make_item("b"),
+        ]
+        queue[0]["scheduled_at"] = "2026-12-15T14:00:00+07:00"
+        queue[1]["scheduled_at"] = "2026-12-15T14:20:00+07:00"
+        warnings = qv.schedule_warnings(queue)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("a -> b", warnings[0])
+
+    def test_wide_schedule_is_clean(self):
+        queue = [make_item("a"), make_item("b")]
+        queue[0]["scheduled_at"] = "2026-12-15T14:00:00+07:00"
+        queue[1]["scheduled_at"] = "2026-12-15T15:30:00+07:00"
+        self.assertEqual(qv.schedule_warnings(queue), [])
+
+    def test_gap_from_last_post_is_checked(self):
+        queue = [make_item("lama", status="posted"), make_item("baru")]
+        queue[0]["posted_at"] = "2026-12-14T20:00:00+07:00"
+        queue[1]["scheduled_at"] = "2026-12-14T20:10:00+07:00"
+        warnings = qv.schedule_warnings(queue)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("lama -> baru", warnings[0])
+
+
 class DescribeQueueTests(unittest.TestCase):
     def test_pending_item_is_described(self):
         queue = [make_item("a", status="posted"), make_item("b", status="pending")]
