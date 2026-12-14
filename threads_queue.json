@@ -663,7 +663,7 @@
   },
   {
     "id": "b3-org-009",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "Checklist kecil sebelum tutup tahun biar masuk Januari nggak terlalu keteteran:"
@@ -675,7 +675,9 @@
         "text": "Simpel tapi bikin kepala lebih enteng. Follow aja kalau suka obrolan santai soal kerjaan pop culture sama racun barang worth it."
       }
     ],
-    "scheduled_at": "2026-12-13T21:00:00+07:00"
+    "scheduled_at": "2026-12-13T21:00:00+07:00",
+    "posted_at": "2026-12-14T17:20:30.031267+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg7OSHnFDQd"
   },
   {
     "id": "b3-sport-006",
