@@ -679,7 +679,7 @@
   },
   {
     "id": "b3-sport-006",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "Setelan olahraga di bawah 150 ribuan yang masih pantes dipake mampir ngopi abis main padel atau lari sore:"
@@ -691,6 +691,8 @@
         "text": "Link atasannya: https://s.shopee.co.id/6q2wePn0J9 | Link celananya: https://s.shopee.co.id/1Li06P1Fvm"
       }
     ],
-    "scheduled_at": "2026-12-13T19:30:00+07:00"
+    "scheduled_at": "2026-12-13T19:30:00+07:00",
+    "posted_at": "2026-12-14T17:18:38.100228+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg7N-lXlPEu"
   }
 ]
