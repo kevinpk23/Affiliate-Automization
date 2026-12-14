@@ -622,13 +622,15 @@
   },
   {
     "id": "b3-org-006",
-    "status": "pending",
+    "status": "posted",
     "posts": [
       {
         "text": "Pesenan wajib kalian kalau mampir ke coffee shop baru biar tau tempat itu enak atau nggak apa? Americano Latte atau langsung menu signature?"
       }
     ],
-    "scheduled_at": "2026-12-12T21:00:00+07:00"
+    "scheduled_at": "2026-12-12T21:00:00+07:00",
+    "posted_at": "2026-12-14T13:16:46.486632+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg6yfABFI6W"
   },
   {
     "id": "b3-org-007",
