@@ -8,7 +8,7 @@ from pathlib import Path
 import requests
 
 WIB = timezone(timedelta(hours=7))
-SLOTS_PER_DAY = 5
+SLOTS_PER_DAY = 10
 
 
 def send_telegram(message: str) -> None:
@@ -79,7 +79,7 @@ def check_queue(queue_path: Path, min_pending: int, notify: bool) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Cek kesehatan stok & jadwal Threads queue.")
     parser.add_argument("--queue", type=Path, default=Path("threads_queue.json"))
-    parser.add_argument("--min-pending", type=int, default=5, help="Batas minimal stok sebelum alert.")
+    parser.add_argument("--min-pending", type=int, default=10, help="Batas minimal stok (10 = 1 hari) sebelum alert.")
     parser.add_argument("--notify", action="store_true", help="Kirim alert ke Telegram jika ada peringatan.")
     args = parser.parse_args()
 

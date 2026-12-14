@@ -347,6 +347,13 @@ def sync_sheet_to_queue(
     schedule_overrides: dict[str, str] | None = None,
 ) -> int:
     items = fetch_approved_rows(web_app_url, token)
+    if items and not any(first_value(item, TOPIC_KEYS) for item in items):
+        print(
+            "Peringatan: payload Apps Script tidak memuat kolom 'Topic Tag', "
+            "jadi topik tidak dipasang. Pastikan Code.gs mengirim 'topic_tag', "
+            "lalu Deploy > Manage deployments > New version.",
+            file=sys.stderr,
+        )
     existing_queue = load_existing_queue(queue_path)
     existing_ids = {item["id"] for item in existing_queue if "id" in item}
 
