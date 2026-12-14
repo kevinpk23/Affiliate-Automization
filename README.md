@@ -74,6 +74,10 @@ Ritme tayang sejak 14 Des 2026: **10 utas per hari**, jadi satu batch 30 draf =
 konten untuk 3 hari. Jam tetap (WIB): 08:00, 09:30, 11:00, 12:30, 14:00, 15:30,
 17:00, 18:30, 20:00, 21:30. Jarak 90 menit masih di atas cooldown 60 menit.
 
+Cron GitHub tidak cukup andal untuk 10 tayang/hari. Agar jadwal tepat waktu,
+Apps Script di Sheet memicu workflow lewat `workflow_dispatch` di setiap slot.
+Kode dan langkah pasangnya: `apps_script/Code.gs` dan `apps_script/PANDUAN.md`.
+
 Bila kolom jadwal berisi nama slot tanpa jam (mis. `Batch 3 - Slot 1`), pakai
 file jadwal manual: JSON `{batch_id: waktu ISO WIB}` (boleh dibungkus kunci
 `entries`). Nilai di file ini menimpa jadwal dari Sheet.

@@ -318,6 +318,8 @@ def fetch_approved_rows(web_app_url: str, token: str) -> list[dict[str, Any]]:
     data = resp.json()
     if not data.get("ok"):
         raise RuntimeError(f"Apps Script error: {data.get('error')}")
+    for warning in data.get("warnings") or []:
+        print(f"Peringatan Apps Script: {warning}", file=sys.stderr)
     return data.get("items", [])
 
 
