@@ -52,6 +52,32 @@ class CooldownTests(unittest.TestCase):
         self.assertTrue(blocked)
 
 
+class ManualGuardTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 12, 14, 22, 40, tzinfo=sg.WIB)
+
+    def test_future_schedule_is_rejected(self):
+        target = item("besok", scheduled_at="2026-12-15T08:00:00+07:00")
+        reason = sg.manual_post_block_reason([target], target, now=self.now)
+        self.assertIsNotNone(reason)
+        self.assertIn("Belum waktunya", reason)
+
+    def test_due_schedule_is_allowed(self):
+        target = item("sekarang", scheduled_at="2026-12-14T22:00:00+07:00")
+        self.assertIsNone(sg.manual_post_block_reason([target], target, now=self.now))
+
+    def test_item_without_schedule_is_allowed(self):
+        target = item("bebas")
+        self.assertIsNone(sg.manual_post_block_reason([target], target, now=self.now))
+
+    def test_gap_after_recent_post_is_rejected(self):
+        target = item("baru", scheduled_at="2026-12-14T22:00:00+07:00")
+        posted = item("lama", status="posted", posted_at="2026-12-14T22:30:00+07:00")
+        reason = sg.manual_post_block_reason([posted, target], target, now=self.now)
+        self.assertIsNotNone(reason)
+        self.assertIn("Cooldown aktif", reason)
+
+
 class PickDueTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime(2026, 12, 10, 12, 0, tzinfo=sg.WIB)

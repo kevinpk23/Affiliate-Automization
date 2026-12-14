@@ -234,7 +234,16 @@ def describe_queue(queue: list) -> str:
     for status, count in sorted(statuses.items(), key=lambda kv: str(kv[0])):
         lines.append(f"  status {status!r}: {count}")
 
-    pending = next((i for i in queue if isinstance(i, dict) and i.get("status") == "pending"), None)
+    pending_items = [
+        i for i in queue if isinstance(i, dict) and i.get("status") == "pending"
+    ]
+    # Urutkan menurut jadwal; utas tanpa `scheduled_at` dianggap paling awal.
+    pending = min(
+        pending_items,
+        key=lambda i: parse_iso_wib(i.get("scheduled_at"))
+        or datetime(1970, 1, 1, tzinfo=WIB),
+        default=None,
+    )
     if pending:
         lines.append(f"Utas berikutnya yang akan diposting: {pending.get('id')}")
         for idx, post in enumerate(pending.get("posts", []), start=1):

@@ -88,6 +88,8 @@ Jeda antar utas dijaga dua lapis:
 - `MIN_GAP_MINUTES = 30` di `schedule_guard.py` — batas bawah keras. Berlaku juga
   untuk `--item` (posting manual): skrip menolak jalan bila utas sebelumnya baru
   tayang kurang dari 30 menit lalu. Pakai `--force` untuk menimpa.
+- `--item` juga menolak utas yang `scheduled_at`-nya masih di masa depan, supaya
+  postingan tidak tayang lebih awal dari jadwal. Pakai `--force` untuk menimpa.
 - Mode otomatis memakai cooldown 60 menit, lebih longgar dari batas bawah itu.
 
 `queue_validation.py` memberi peringatan bila ada dua utas yang dijadwalkan

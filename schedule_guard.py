@@ -83,6 +83,33 @@ def is_cooldown_active(
     return False, ""
 
 
+def manual_post_block_reason(
+    queue: list[dict[str, Any]],
+    item: dict[str, Any],
+    min_gap_minutes: int = MIN_GAP_MINUTES,
+    now: datetime | None = None,
+) -> str | None:
+    """Alasan utas ini tidak boleh diposting manual sekarang, atau None.
+
+    Dua pengaman: `scheduled_at` belum tiba, dan jeda minimal sejak posting
+    terakhir belum lewat. `--force` di pemanggil bisa menimpa keduanya.
+    """
+    now = now or datetime.now(WIB)
+
+    scheduled = parse_iso_wib(item.get("scheduled_at"))
+    if scheduled is not None and scheduled > now:
+        sisa_menit = int((scheduled - now).total_seconds() // 60) + 1
+        return (
+            f"Belum waktunya: jadwal {item.get('id')} "
+            f"{scheduled.strftime('%d-%m-%Y %H:%M')} WIB, masih ~{sisa_menit} menit lagi."
+        )
+
+    blocked, reason = is_cooldown_active(
+        queue, min_cooldown_minutes=min_gap_minutes, now=now
+    )
+    return reason if blocked else None
+
+
 def pick_next_due_thread(
     queue: list[dict[str, Any]],
     now: datetime | None = None,

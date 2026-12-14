@@ -23,6 +23,7 @@ from schedule_guard import (
     MIN_GAP_MINUTES,
     WIB,
     is_cooldown_active,
+    manual_post_block_reason,
     pick_next_due_thread,
 )
 
@@ -533,7 +534,8 @@ def main():
         "--force",
         action="store_true",
         help=(
-            f"Tetap posting walau jeda {MIN_GAP_MINUTES} menit sejak utas sebelumnya belum lewat."
+            "Tetap posting walau jadwalnya belum tiba atau jeda "
+            f"{MIN_GAP_MINUTES} menit sejak utas sebelumnya belum lewat."
         ),
     )
     args = parser.parse_args()
@@ -555,8 +557,8 @@ def main():
 
         lanjutan_utas = bool(args.post_url) or target_item.get("status") == "posted"
         if not args.force and not lanjutan_utas:
-            blocked, reason = is_cooldown_active(queue, min_cooldown_minutes=MIN_GAP_MINUTES)
-            if blocked:
+            reason = manual_post_block_reason(queue, target_item)
+            if reason:
                 print(f"{reason} Tambahkan --force kalau tetap mau posting sekarang.")
                 sys.exit(0)
     else:
