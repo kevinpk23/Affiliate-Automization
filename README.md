@@ -80,7 +80,19 @@ python sync_sheet_to_queue.py --start-date 2026-12-10
 
 Ritme tayang sejak 14 Des 2026: **10 utas per hari**, jadi satu batch 30 draf =
 konten untuk 3 hari. Jam tetap (WIB): 08:00, 09:30, 11:00, 12:30, 14:00, 15:30,
-17:00, 18:30, 20:00, 21:30. Jarak 90 menit masih di atas cooldown 60 menit.
+17:00, 18:30, 20:00, 21:30. Jarak antar-slot 90 menit, jadi tidak ada dua utas
+yang tayang berdekatan.
+
+Jeda antar utas dijaga dua lapis:
+
+- `MIN_GAP_MINUTES = 30` di `schedule_guard.py` — batas bawah keras. Berlaku juga
+  untuk `--item` (posting manual): skrip menolak jalan bila utas sebelumnya baru
+  tayang kurang dari 30 menit lalu. Pakai `--force` untuk menimpa.
+- Mode otomatis memakai cooldown 60 menit, lebih longgar dari batas bawah itu.
+
+`queue_validation.py` memberi peringatan bila ada dua utas yang dijadwalkan
+kurang dari 30 menit berdekatan, supaya jadwal konten baru bisa diperbaiki
+sebelum masuk antrean.
 
 Cron GitHub tidak cukup andal untuk 10 tayang/hari. Agar jadwal tepat waktu,
 Apps Script di Sheet memicu workflow lewat `workflow_dispatch` di setiap slot.
@@ -179,6 +191,9 @@ python -m unittest discover -s tests -t . -v
 - `queue_validation.py` — validasi antrean + peringatan gambar (dipakai kedua publisher).
 - `schedule_guard.py` — cooldown dan pemilihan satu utas yang jatuh tempo.
 - `run_scheduler.py` — penjadwal lokal yang memanggil publisher tiap N menit.
+- `status_widget.py` — widget desktop kecil: jumlah tayang hari ini dan stok utas pending.
+  Jalankan dengan `pythonw status_widget.py`, atau lewat `status_widget.vbs`
+  (tanpa jendela hitam). Diperbarui tiap 30 detik dari `threads_queue.json`.
 - `post_threads_playwright.py` — publisher berbasis Playwright.
 - `post_threads.py` — publisher berbasis Meta Graph API.
 - `save_session.py` — login manual + penyimpanan sesi via CDP.
