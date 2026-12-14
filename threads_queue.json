@@ -699,14 +699,16 @@
   },
   {
     "id": "b3-org-010",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Work Life",
     "scheduled_at": "2026-12-15T08:00:00+07:00",
     "posts": [
       {
         "text": "Jujur-jujuran aja: 80% rapat kantor di Jakarta tuh sebenernya cukup diselesain lewat chat 3 baris setuju nggak?"
       }
-    ]
+    ],
+    "posted_at": "2026-12-14T22:40:44.096282+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg7zCSREkYZ"
   },
   {
     "id": "b3-aff-007",
