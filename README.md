@@ -58,6 +58,14 @@ ke `threads_session.json`. Untuk GitHub Actions, isi isi file tersebut ke secret
 - Satu eksekusi memproses **satu** item: `--item <id>` (manual) atau satu item
   `pending` yang sudah jatuh tempo dan paling awal jadwalnya.
 
+Folder gambar untuk utas pending bisa disiapkan sekaligus, lengkap dengan
+`image_paths` per bagian (folder kosong berarti teks saja):
+
+```bash
+python prepare_images.py --dry-run   # lihat rencana
+python prepare_images.py             # buat folder + isi image_paths
+```
+
 ## Jadwal dan pengaman
 
 `sync_sheet_to_queue.py` mengisi `scheduled_at` dari kolom jadwal di Sheet:
