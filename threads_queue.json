@@ -747,14 +747,16 @@
   },
   {
     "id": "b3-org-012",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "GAMERS",
     "scheduled_at": "2026-12-15T12:30:00+07:00",
     "posts": [
       {
         "text": "Debat serius khusus gamer: beli PS5 cuma buat main GTA VI atau mending rakit PC sekalian meski harus nunggu versi PC-nya keluar?"
       }
-    ]
+    ],
+    "posted_at": "2026-12-15T19:02:24.726555+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg9-1w9lNwt"
   },
   {
     "id": "b3-aff-008",
