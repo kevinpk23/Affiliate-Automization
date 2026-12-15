@@ -795,7 +795,7 @@
   },
   {
     "id": "b3-aff-009",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Fashion Threads",
     "scheduled_at": "2026-12-15T17:00:00+07:00",
     "posts": [
@@ -811,7 +811,9 @@
       {
         "text": "Rating 5.0 sempurna cek ukurannya di sini: https://s.shopee.co.id/3B9UJayEWX"
       }
-    ]
+    ],
+    "posted_at": "2026-12-15T20:37:47.430326+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg-Jj-HFApe"
   },
   {
     "id": "b3-org-014",
