@@ -830,14 +830,16 @@
   },
   {
     "id": "b3-org-015",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Sport Threads",
     "scheduled_at": "2026-12-15T20:00:00+07:00",
     "posts": [
       {
         "text": "Fakta pahit anak lari: beli sepatu & jersey baru sering kali lebih semangat daripada jadwal larinya sendiri. Ada yang kesindir?"
       }
-    ]
+    ],
+    "posted_at": "2026-12-15T21:39:06.284404+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg-QxgmFLcp"
   },
   {
     "id": "b3-aff-010",
