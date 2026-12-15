@@ -817,14 +817,16 @@
   },
   {
     "id": "b3-org-014",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Ngopi",
     "scheduled_at": "2026-12-15T18:30:00+07:00",
     "posts": [
       {
         "text": "Ngaku aja: banyak orang nongkrong di coffee shop mahal bukan karena kopinya paling enak tapi karena butuh tempat yang colokannya aman & WiFi-nya kenceng."
       }
-    ]
+    ],
+    "posted_at": "2026-12-15T21:08:27.364872+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg-NQ7glMB3"
   },
   {
     "id": "b3-org-015",
