@@ -712,7 +712,7 @@
   },
   {
     "id": "b3-aff-007",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Fashion Threads",
     "scheduled_at": "2026-12-15T09:30:00+07:00",
     "posts": [
@@ -728,18 +728,22 @@
       {
         "text": "Nih barangnya jangan kaget sama harganya: https://s.shopee.co.id/80Ek4e78q9"
       }
-    ]
+    ],
+    "posted_at": "2026-12-15T11:52:49.265267+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg9NktqFOyl"
   },
   {
     "id": "b3-org-011",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Finance Threads",
     "scheduled_at": "2026-12-15T11:00:00+07:00",
     "posts": [
       {
         "text": "Unpopular opinion yang bikin banyak orang tersinggung: gaji naik tiap tahun itu nggak kerasa kalau gaya hidup lu ikut naik dua kali lipat."
       }
-    ]
+    ],
+    "posted_at": "2026-12-15T12:23:38.712908+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg9RNV5FPCF"
   },
   {
     "id": "b3-org-012",
