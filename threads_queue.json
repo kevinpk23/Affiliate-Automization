@@ -760,7 +760,7 @@
   },
   {
     "id": "b3-aff-008",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Jacket",
     "scheduled_at": "2026-12-15T14:00:00+07:00",
     "posts": [
@@ -776,7 +776,9 @@
       {
         "text": "Cek sendiri sebelum ukuran lu abis: https://s.shopee.co.id/5AudwwYLuL"
       }
-    ]
+    ],
+    "posted_at": "2026-12-15T19:34:45.353774+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg-CWuiFH2-"
   },
   {
     "id": "b3-org-013",
