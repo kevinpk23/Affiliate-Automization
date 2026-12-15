@@ -847,14 +847,16 @@
   },
   {
     "id": "b3-org-016",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Movie Threads",
     "scheduled_at": "2026-12-15T08:00:00+07:00",
     "posts": [
       {
         "text": "Film mana yang menurut kalian paling overhyped tahun ini sampai kalian keluar bioskop sambil mikir 'kok gini doang'?"
       }
-    ]
+    ],
+    "posted_at": "2026-12-15T09:27:41.699499+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg89EtqFDMr"
   },
   {
     "id": "b3-aff-011",
