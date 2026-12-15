@@ -843,7 +843,7 @@
   },
   {
     "id": "b3-aff-010",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Kalcer",
     "scheduled_at": "2026-12-15T21:30:00+07:00",
     "posts": [
@@ -859,7 +859,9 @@
       {
         "text": "Yang sering ditanyain anak skena Jakpus cek di sini: https://s.shopee.co.id/LpOCSgrNq"
       }
-    ]
+    ],
+    "posted_at": "2026-12-15T22:10:40.981981+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg-USf-FFIf"
   },
   {
     "id": "b3-org-016",
