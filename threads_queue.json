@@ -782,14 +782,16 @@
   },
   {
     "id": "b3-org-013",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Wibu",
     "scheduled_at": "2026-12-15T15:30:00+07:00",
     "posts": [
       {
         "text": "Sebutin 1 anime yang menurut orang-orang biasa aja tapi menurut lu pribadi itu masterpiece yang wajib ditonton minimal sekali seumur hidup!"
       }
-    ]
+    ],
+    "posted_at": "2026-12-15T20:05:24.595887+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dg-GDPJFPvy"
   },
   {
     "id": "b3-aff-009",
