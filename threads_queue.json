@@ -878,7 +878,7 @@
   },
   {
     "id": "b3-aff-011",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Running Threads",
     "scheduled_at": "2026-12-16T09:30:00+07:00",
     "posts": [
@@ -891,7 +891,9 @@
       {
         "text": "Mumpung belum viral dan stoknya masih ada: https://s.shopee.co.id/4fyS4EHCzv"
       }
-    ]
+    ],
+    "posted_at": "2026-12-16T16:47:29.607016+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/DhAUGzElJ4V"
   },
   {
     "id": "b3-org-017",
