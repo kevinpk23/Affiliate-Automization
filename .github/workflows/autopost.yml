@@ -1,9 +1,10 @@
 name: Threads Playwright Auto Post
 
 on:
-  schedule:
-    # Cek tiap 15 menit; skrip hanya memposting utas yang `scheduled_at`-nya tiba.
-    - cron: "*/15 * * * *"
+  # Cron GitHub dihapus: jadwalnya sering telat (hanya jalan ~2x sehari) dan
+  # pernah memposting ganda. Autopost kini jalan di PC lewat Windows Task
+  # Scheduler (shortcuts/autopost_once.cmd tiap 10 menit). Workflow ini hanya
+  # untuk dispatch manual.
   workflow_dispatch:
 
 permissions:

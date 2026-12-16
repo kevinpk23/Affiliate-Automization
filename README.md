@@ -102,9 +102,19 @@ Jeda antar utas dijaga dua lapis:
 kurang dari 30 menit berdekatan, supaya jadwal konten baru bisa diperbaiki
 sebelum masuk antrean.
 
-Cron GitHub tidak cukup andal untuk 10 tayang/hari. Agar jadwal tepat waktu,
-Apps Script di Sheet memicu workflow lewat `workflow_dispatch` di setiap slot.
-Kode dan langkah pasangnya: `apps_script/Code.gs` dan `apps_script/PANDUAN.md`.
+Cron GitHub tidak cukup andal untuk 10 tayang/hari: jadwal `schedule` di GitHub
+Actions hanya jalan ~2 kali sehari dengan jam acak dan pernah membuat satu utas
+tayang ganda. Karena itu cron di `autopost.yml` sudah dihapus, dan autopost kini
+berjalan di PC ini lewat Windows Task Scheduler:
+
+- Tugas `ThreadsAutoPost` menjalankan `shortcuts/autopost_once.cmd` tiap 10 menit
+  (memanggil `run_scheduler.py --once`). Log ada di `logs/autopost.log`.
+- Cek tugas: `schtasks /Query /TN "ThreadsAutoPost" /V /FO LIST`.
+- Hapus tugas: `schtasks /Delete /TN "ThreadsAutoPost" /F`.
+- PC harus menyala dan user harus login agar tugas jalan. `autopost.yml` tetap
+  bisa dipicu manual lewat `workflow_dispatch`.
+- Apps Script (`apps_script/Code.gs`, `apps_script/PANDUAN.md`) tidak dipakai
+  lagi untuk memicu autopost.
 
 Bila kolom jadwal berisi nama slot tanpa jam (mis. `Batch 3 - Slot 1`), pakai
 file jadwal manual: JSON `{batch_id: waktu ISO WIB}` (boleh dibungkus kunci
