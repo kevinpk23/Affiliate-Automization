@@ -29,6 +29,11 @@ def main() -> None:
     parser.add_argument("--queue", default="threads_queue.json", help="Path file antrean.")
     parser.add_argument("--images", default="images", help="Folder induk gambar.")
     parser.add_argument(
+        "--batch-prefix",
+        default="",
+        help="Hanya proses utas pending yang ID-nya diawali prefix ini, mis. b4- atau b3-.",
+    )
+    parser.add_argument(
         "--no-attach",
         action="store_true",
         help="Hanya buat folder, jangan tambahkan image_paths ke antrean.",
@@ -49,6 +54,8 @@ def main() -> None:
 
     for item in queue:
         if item.get("status") != "pending" or not item.get("posts"):
+            continue
+        if args.batch_prefix and not item.get("id", "").startswith(args.batch_prefix):
             continue
 
         folder = make_folder_name(item["id"], item["posts"][0]["text"])

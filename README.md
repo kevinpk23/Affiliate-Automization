@@ -66,6 +66,12 @@ python prepare_images.py --dry-run   # lihat rencana
 python prepare_images.py             # buat folder + isi image_paths
 ```
 
+Untuk satu batch saja, pakai `--batch-prefix`, mis. `python prepare_images.py
+--batch-prefix b4-` (hanya utas pending ber-ID `b4-...`). Di Windows, klik dua
+kali file di folder `shortcuts/` sesuai batch, mis. `shortcuts/isi_gambar_batch4.cmd`.
+Untuk batch berikutnya, salin file itu menjadi `isi_gambar_batch5.cmd` lalu ganti
+`b4-` menjadi `b5-`.
+
 ## Jadwal dan pengaman
 
 `sync_sheet_to_queue.py` mengisi `scheduled_at` dari kolom jadwal di Sheet:
