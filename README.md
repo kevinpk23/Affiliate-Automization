@@ -1,6 +1,8 @@
 # Affiliate Automization — Autopost Threads
 
-Mempublikasikan utas (thread) Threads dari antrean JSON, otomatis lewat GitHub Actions.
+Mempublikasikan utas (thread) Threads @mas.sundaaa dari antrean JSON, otomatis
+lewat Windows Task Scheduler di PC lokal.
+
 Ada dua jalur publikasi:
 
 | Skrip | Cara kerja | Butuh |
@@ -8,27 +10,108 @@ Ada dua jalur publikasi:
 | `post_threads_playwright.py` | Mengendalikan UI Threads (komposer + balasan) dengan Playwright, mendukung unggah gambar lokal per bagian | `threads_session.json` / secret `THREADS_SESSION_JSON` |
 | `post_threads.py` | Meta Graph API resmi | `THREADS_ACCESS_TOKEN` |
 
-Workflow `.github/workflows/autopost.yml` memakai jalur Playwright (satu run = satu utas).
+Jalur utama memakai Playwright. Workflow `.github/workflows/autopost.yml`
+hanya untuk dispatch manual (`workflow_dispatch`).
 
-## Instalasi
+## Pasang di device lain
 
-```bash
-python -m venv .venv
-.venv/Scripts/activate        # Windows (Linux/macOS: source .venv/bin/activate)
-pip install -r requirements.txt
-playwright install chromium
+Ikuti urutan ini di PC baru (Windows 10/11):
+
+1. **Pasang prasyarat:** Git, Python 3.11 atau lebih baru, dan Google Chrome
+   (dipakai `save_session.py`). Cek dengan `python --version`.
+2. **Clone repo:**
+
+   ```bash
+   git clone https://github.com/kevinpk23/Affiliate-Automization.git
+   cd Affiliate-Automization
+   ```
+
+3. **Buat venv dan pasang dependensi:**
+
+   ```bash
+   python -m venv .venv
+   .venv/Scripts/activate        # Linux/macOS: source .venv/bin/activate
+   pip install -r requirements.txt
+   playwright install chromium
+   ```
+
+4. **Simpan sesi login Threads** (file ini tidak ikut repo, jadi harus dibuat di
+   PC baru):
+
+   ```bash
+   python save_session.py
+   ```
+
+   Chrome terbuka dengan profil `.threads-profile` dan port CDP 9222. Login
+   manual ke akun Threads (centang captcha bila muncul). Begitu cookie sesi
+   terdeteksi, sesi disimpan ke `threads_session.json` dan Chrome ditutup
+   otomatis. Bila login gagal atau sesi kedaluwarsa, ulangi langkah ini.
+
+5. **Opsional — file `.env`:** salin `.env.example` menjadi `.env` lalu isi
+   token bila memakai Browserless atau sync Sheet. File `.env` di-gitignore.
+
+6. **Daftarkan tugas autopost** (jalan tiap 10 menit, memanggil
+   `shortcuts/autopost_once.cmd`). Jalankan dari Git Bash atau Command Prompt,
+   ganti path sesuai folder repo:
+
+   ```bat
+   schtasks /Create /TN "ThreadsAutoPost" /SC MINUTE /MO 10 /TR "C:\path\ke\Affiliate-Automization\shortcuts\autopost_once.cmd" /F
+   ```
+
+   Bila path mengandung spasi, escapade tanda kutip di dalam `/TR`, mis.
+   `/TR "\"C:\path dengan spasi\Affiliate-Automization\shortcuts\autopost_once.cmd\""`.
+   Lebih aman memakai folder tanpa spasi.
+
+7. **Uji tanpa memposting:**
+
+   ```bash
+   python queue_validation.py
+   python post_threads_playwright.py --dry-run
+   ```
+
+8. **Uji tugas sekali jalan**, lalu cek log:
+
+   ```bat
+   schtasks /Run /TN "ThreadsAutoPost"
+   ```
+
+   ```bash
+   tail -n 30 logs/autopost.log
+   ```
+
+   Bila ada utas yang jatuh tempo, tugas ini benar-benar memposting. Pastikan
+   jadwal dan antrean sudah benar sebelum menjalankannya.
+
+9. **Cek tugas terdaftar:**
+
+   ```bat
+   schtasks /Query /TN "ThreadsAutoPost" /V /FO LIST
+   ```
+
+   Tugas hanya jalan saat PC menyala dan user login. Ubah jadwal tayang di
+   `threads_queue.json` atau `schedule_batch*.json` sebelum waktu tayang.
+
+**Penting:** hanya jalankan autopost di **satu device** pada satu waktu. Dua
+device yang memakai antrean yang sama bisa memposting utas yang sama dua kali.
+Matikan tugas di PC lama sebelum memindahkan autopost ke PC baru:
+
+```bat
+schtasks /Delete /TN "ThreadsAutoPost" /F
 ```
 
-## Menyiapkan sesi login
+**File yang tidak ikut repo** (harus dibuat ulang di device baru):
+`threads_session.json`, `.env`, `.venv/`, `.threads-profile/`,
+`.chromium-profile/`, dan `logs/`. Semua gambar, antrean, jadwal, dan laporan
+riset ada di repo.
+
+## Menyiapkan sesi login (ringkas)
 
 ```bash
 python save_session.py
 ```
 
-Chrome/Edge dibuka dengan profil `.threads-profile` dan port CDP 9222. Login manual
-(termasuk captcha) di jendela itu; begitu cookie `sessionid` terdeteksi, sesi disimpan
-ke `threads_session.json`. Untuk GitHub Actions, isi isi file tersebut ke secret
-`THREADS_SESSION_JSON` — file lokalnya di-*gitignore*.
+Sesi disimpan ke `threads_session.json`. Untuk GitHub Actions, isi isi file
+tersebut ke secret `THREADS_SESSION_JSON` — file lokalnya di-*gitignore*.
 
 ## Antrean (`threads_queue.json`)
 
@@ -67,10 +150,9 @@ python prepare_images.py             # buat folder + isi image_paths
 ```
 
 Untuk satu batch saja, pakai `--batch-prefix`, mis. `python prepare_images.py
---batch-prefix b4-` (hanya utas pending ber-ID `b4-...`). Di Windows, klik dua
-kali file di folder `shortcuts/` sesuai batch, mis. `shortcuts/isi_gambar_batch4.cmd`.
-Untuk batch berikutnya, salin file itu menjadi `isi_gambar_batch5.cmd` lalu ganti
-`b4-` menjadi `b5-`.
+--batch-prefix b5-` (hanya utas pending ber-ID `b5-...`). Di Windows, klik dua
+kali file di folder `shortcuts/` sesuai batch, mis. `shortcuts/isi_gambar_batch5.cmd`.
+Untuk batch berikutnya, salin file itu lalu ganti prefix batch-nya.
 
 ## Jadwal dan pengaman
 
@@ -104,13 +186,12 @@ sebelum masuk antrean.
 
 Cron GitHub tidak cukup andal untuk 10 tayang/hari: jadwal `schedule` di GitHub
 Actions hanya jalan ~2 kali sehari dengan jam acak dan pernah membuat satu utas
-tayang ganda. Karena itu cron di `autopost.yml` sudah dihapus, dan autopost kini
-berjalan di PC ini lewat Windows Task Scheduler:
+tayang ganda. Karena itu cron di `autopost.yml` sudah dihapus, dan autopost
+berjalan di PC lewat Windows Task Scheduler:
 
 - Tugas `ThreadsAutoPost` menjalankan `shortcuts/autopost_once.cmd` tiap 10 menit
   (memanggil `run_scheduler.py --once`). Log ada di `logs/autopost.log`.
-- Cek tugas: `schtasks /Query /TN "ThreadsAutoPost" /V /FO LIST`.
-- Hapus tugas: `schtasks /Delete /TN "ThreadsAutoPost" /F`.
+- Perintah daftar/cek/hapus tugas ada di bagian **Pasang di device lain**.
 - PC harus menyala dan user harus login agar tugas jalan. `autopost.yml` tetap
   bisa dipicu manual lewat `workflow_dispatch`.
 - Apps Script (`apps_script/Code.gs`, `apps_script/PANDUAN.md`) tidak dipakai
@@ -160,7 +241,8 @@ THREADS_ACCESS_TOKEN=... python post_threads.py
 
 Saat gagal, skrip Playwright menyimpan screenshot ke `<tempdir>/threads_post_error.png`
 (diunggah sebagai artifact oleh workflow) dan tidak menandai utas sebagai `posted`,
-sehingga bisa dijalankan ulang.
+sehingga bisa dijalankan ulang. Bila gagal karena sesi login habis, ulangi
+langkah **Simpan sesi login** di device tersebut.
 
 ## Browser remote (Browserless)
 
@@ -204,6 +286,20 @@ dan tidak pernah dicetak ke log.
 python -m unittest discover -s tests -t . -v
 ```
 
+## Riset
+
+Laporan riset ada di folder `research/` dan ikut repo:
+
+- `research/copywriting_latest.md` — riset copywriting mingguan + gaya figur publik
+  (versi bertanggal: `copywriting_2026-12-18.md`).
+- `research/popculture_latest.md` — topik pop culture di Threads, pola ramai, ide
+  (versi bertanggal: `popculture_2026-12-22.md`).
+- `research/produk_dicari_latest.md` — produk yang dicari orang di Threads
+  (versi bertanggal: `produk_dicari_2026-12-22.md`).
+
+File `_latest.md` adalah salinan identik dari versi bertanggal, untuk dibagikan ke
+agen lain.
+
 ## Struktur
 
 - `queue_validation.py` — validasi antrean + peringatan gambar (dipakai kedua publisher).
@@ -216,5 +312,10 @@ python -m unittest discover -s tests -t . -v
 - `post_threads.py` — publisher berbasis Meta Graph API.
 - `save_session.py` — login manual + penyimpanan sesi via CDP.
 - `browserless_example.py` — contoh minimal koneksi ke browser Browserless.
+- `prepare_images.py` — pembuat folder gambar + pengisi `image_paths`.
 - `.env.example` — daftar env var opsional (token Browserless), tanpa nilai.
+- `shortcuts/` — shortcut Windows: `autopost_once.cmd` (dipanggil Task Scheduler)
+  dan `isi_gambar_batch*.cmd`.
+- `schedule_batch*.json` — jadwal manual per batch.
+- `research/` — laporan riset.
 - `tests/` — unit test untuk validasi antrean.
