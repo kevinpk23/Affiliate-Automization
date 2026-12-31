@@ -2139,7 +2139,7 @@
   },
   {
     "id": "b6-h1-10",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Life",
     "scheduled_at": "2026-12-31T22:00:00+07:00",
     "posts": [
@@ -2149,7 +2149,9 @@
       {
         "text": "Punya gua: kejebak macet 2 jam padahal cuma niat beli makan."
       }
-    ]
+    ],
+    "posted_at": "2027-01-01T00:10:35.888081+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/DhnuyF8FDwi"
   },
   {
     "id": "b6-h2-01",
