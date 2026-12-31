@@ -318,4 +318,7 @@ agen lain.
   dan `isi_gambar_batch*.cmd`.
 - `schedule_batch*.json` — jadwal manual per batch.
 - `research/` — laporan riset.
+- `AGENT_SHOPEE_AFFILIATE.md` — panduan agent operasi Shopee Affiliate (isi tab
+  `Produk Affiliate` di Sheet dari toko Shopee). Data kerja batch pertama ada di
+  `data/humangreatness/`.
 - `tests/` — unit test untuk validasi antrean.
