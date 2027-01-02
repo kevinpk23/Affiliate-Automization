@@ -2390,7 +2390,7 @@
   },
   {
     "id": "b6-h3-04",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Fashion Threads",
     "scheduled_at": "2027-01-02T12:00:00+07:00",
     "posts": [
@@ -2406,7 +2406,9 @@
           "images/b6-h3-04 - Buat kerja harian atau ngopi sepulang kantor/reply2"
         ]
       }
-    ]
+    ],
+    "posted_at": "2027-01-02T12:10:47.148031+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dhrl8mHo68I"
   },
   {
     "id": "b6-h3-05",
