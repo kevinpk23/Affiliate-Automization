@@ -60,33 +60,56 @@ def cdp_ready(cdp_url: str, timeout: float = 1.5) -> bool:
 
 
 def resolve_desktop_dir() -> Path:
+    """Ambil folder Desktop Windows yang benar-benar aktif dipakai Explorer."""
+    try:
+        proc = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-Command", "[Environment]::GetFolderPath('Desktop')"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        detected = (proc.stdout or "").strip()
+        if detected and Path(detected).is_dir():
+            return Path(detected)
+    except Exception:
+        pass
+
     candidates = [
-        Path(os.path.expandvars(r"%USERPROFILE%\OneDrive\Desktop")),
         Path(os.path.expandvars(r"%USERPROFILE%\Desktop")),
+        Path(os.path.expandvars(r"%USERPROFILE%\OneDrive\Desktop")),
     ]
     for folder in candidates:
         if folder.is_dir():
             return folder
-    return candidates[-1]
+    return candidates[0]
 
 
 def create_desktop_shortcut(browser_path: str, cmd_path: Path) -> Path:
-    desktop = resolve_desktop_dir()
-    lnk_path = desktop / "Chrome AI Assist.lnk"
     ps_script = (
         "$ws = New-Object -ComObject WScript.Shell; "
-        f"$s = $ws.CreateShortcut('{lnk_path}'); "
+        "$desk = $ws.SpecialFolders('Desktop'); "
+        "if (-not $desk) { $desk = Join-Path $env:USERPROFILE 'Desktop' }; "
+        "$lnk = Join-Path $desk 'Chrome AI Assist.lnk'; "
+        "$s = $ws.CreateShortcut($lnk); "
         f"$s.TargetPath = '{cmd_path}'; "
         f"$s.WorkingDirectory = '{BASE_DIR}'; "
         f"$s.IconLocation = '{browser_path},0'; "
         "$s.Description = 'Browser terpisah Chrome AI Assist (Threads + Shopee Affiliate)'; "
-        "$s.Save()"
+        "$s.Save(); "
+        "Write-Output $lnk"
     )
-    subprocess.run(
+    proc = subprocess.run(
         ["powershell.exe", "-NoProfile", "-Command", ps_script],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
         check=True,
     )
-    return lnk_path
+    saved = (proc.stdout or "").strip().splitlines()[-1]
+    return Path(saved)
 
 
 def main() -> None:
