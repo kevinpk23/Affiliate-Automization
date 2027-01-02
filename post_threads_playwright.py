@@ -6,10 +6,12 @@ import re
 import sys
 import tempfile
 import time
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
 
+import requests
 from playwright.sync_api import sync_playwright
 
 from queue_validation import (
@@ -38,6 +40,10 @@ BROWSERLESS_ENDPOINT_ENV = "BROWSERLESS_ENDPOINT"
 DEFAULT_BROWSERLESS_ENDPOINT = "wss://production-sfo.browserless.io"
 # Jalur protokol Playwright native, dipakai bila koneksi CDP gagal.
 BROWSERLESS_NATIVE_PATH = "/chromium/playwright"
+
+# Browser terpisah lokal "Chrome AI Assist" (CDP port 9222).
+CHROME_CDP_URL_ENV = "CHROME_CDP_URL"
+DEFAULT_CHROME_CDP_URL = "http://127.0.0.1:9222"
 
 TEXTBOX = 'div[role="textbox"], [contenteditable="true"]'
 REPLY_BOX = 'div[role="textbox"][aria-placeholder*="Balas"], div[role="textbox"][aria-placeholder*="Reply"]'
@@ -155,6 +161,139 @@ def connect_browserless(p):
                 f"({type(cdp_error).__name__} / {type(native_error).__name__}). "
                 "Periksa BROWSERLESS_TOKEN dan koneksi jaringan."
             ) from native_error
+
+
+def local_cdp_url() -> str | None:
+    """URL CDP Chrome AI Assist lokal, atau None bila dimatikan dengan USE_CHROME_CDP=0."""
+    if os.getenv("USE_CHROME_CDP", "1").strip().lower() in ("0", "false", "no"):
+        return None
+    port = os.getenv("CHROME_CDP_PORT", "9222").strip() or "9222"
+    return (os.getenv(CHROME_CDP_URL_ENV, "").strip() or f"http://127.0.0.1:{port}").rstrip("/")
+
+
+def is_local_cdp_open(cdp_url: str | None = None, timeout: float = 1.5) -> bool:
+    url = cdp_url or local_cdp_url()
+    if not url:
+        return False
+    try:
+        with urllib.request.urlopen(f"{url}/json/version", timeout=timeout):
+            return True
+    except Exception:
+        return False
+
+
+def connect_local_chrome_ai(p):
+    """Sambung ke browser terpisah Chrome AI Assist bila sedang terbuka di port CDP lokal."""
+    url = local_cdp_url()
+    if not is_local_cdp_open(url):
+        return None
+    try:
+        browser = p.chromium.connect_over_cdp(url)
+        print(f"Menggunakan browser terpisah Chrome AI Assist ({url})")
+        return browser
+    except Exception as exc:
+        print(f"  Info: gagal menempel ke Chrome AI Assist ({type(exc).__name__}), lanjut mode headless.")
+        return None
+
+
+def notify_telegram_error(message: str) -> None:
+    """Kirim peringatan singkat ke Telegram bila autopost gagal dan kredensial diset."""
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        return
+    try:
+        requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id": chat_id, "text": message},
+            timeout=10,
+        )
+    except Exception:
+        pass
+
+
+def sync_session_from_context(context) -> None:
+    """Perbarui threads_session.json dari sesi aktif Chrome AI Assist agar mode headless ikut segar."""
+    try:
+        cookies = context.cookies()
+        has_threads = any(
+            c.get("name") == "sessionid"
+            and ("threads" in c.get("domain", "") or "instagram" in c.get("domain", ""))
+            for c in cookies
+        )
+        if has_threads:
+            context.storage_state(path=LOCAL_SESSION_FILE)
+    except Exception:
+        pass
+
+
+def check_session_readonly() -> int:
+    """Cek status login Threads secara read-only tanpa memposting apa pun."""
+    with sync_playwright() as p:
+        attached_local = False
+        remote = connect_browserless(p)
+        if remote:
+            browser = remote
+            session_path = get_session_path()
+            context = browser.new_context(
+                storage_state=session_path,
+                viewport={"width": 1280, "height": 900},
+                locale="id-ID",
+                timezone_id="Asia/Jakarta",
+            )
+        else:
+            local_browser = connect_local_chrome_ai(p)
+            if local_browser:
+                attached_local = True
+                browser = local_browser
+                context = browser.contexts[0] if browser.contexts else browser.new_context()
+            else:
+                session_path = get_session_path()
+                browser = launch_browser(p)
+                context = browser.new_context(
+                    storage_state=session_path,
+                    viewport={"width": 1280, "height": 900},
+                    locale="id-ID",
+                    timezone_id="Asia/Jakarta",
+                )
+
+        page = context.new_page()
+        try:
+            page.goto(f"{BASE_URL}/", wait_until="domcontentloaded", timeout=45000)
+            page.wait_for_timeout(4500)
+            if "login" in page.url.lower():
+                print("[check-session] GAGAL: mengarah ke halaman login.")
+                return 1
+            profile = page.evaluate(
+                """() => { const a = Array.from(document.querySelectorAll('a[href^="/@"]'))
+                             .find(x => /^\\/@[^/]+$/.test(x.getAttribute('href')));
+                           return a ? a.getAttribute('href') : null; }"""
+            )
+            composer_visible = any(
+                page.locator(sel).count() and page.locator(sel).first.is_visible()
+                for sel in COMPOSE_SELECTORS
+            )
+            if not profile and not composer_visible:
+                print("[check-session] GAGAL: sesi tampil sebagai guest (belum login).")
+                return 1
+            if attached_local:
+                sync_session_from_context(context)
+            print(
+                f"[check-session] OK: sesi Threads aktif"
+                + (f" ({profile})" if profile else "")
+                + (" [tersinkron ke threads_session.json]" if attached_local else "")
+            )
+            return 0
+        finally:
+            try:
+                page.close()
+            except Exception:
+                pass
+            if not attached_local:
+                try:
+                    browser.close()
+                except Exception:
+                    pass
 
 
 def launch_browser(p):
@@ -584,11 +723,19 @@ def main():
             f"{MIN_GAP_MINUTES} menit sejak utas sebelumnya belum lewat."
         ),
     )
+    parser.add_argument(
+        "--check-session",
+        action="store_true",
+        help="Cek validitas sesi login Threads secara read-only tanpa memposting apa pun.",
+    )
     args = parser.parse_args()
     load_env_file()
 
     if args.dry_run:
         sys.exit(dry_run(args.queue, check_images=args.check_images))
+
+    if args.check_session:
+        sys.exit(check_session_readonly())
 
     with open(args.queue, "r", encoding="utf-8") as f:
         queue = json.load(f)
@@ -640,22 +787,27 @@ def main():
                 f"maksimal {MAX_IMAGES_PER_POST}."
             )
 
-    session_path = get_session_path()
+    use_local_cdp = not browserless_endpoint() and is_local_cdp_open()
+    session_path = None if use_local_cdp else get_session_path()
     print(f"Memproses utas: {target_item.get('id')} ({len(posts)} bagian)")
 
     with sync_playwright() as p:
-        browser = launch_browser(p)
-        context = browser.new_context(
-            storage_state=session_path,
-            viewport={"width": 1280, "height": 900},
-            locale="id-ID",
-            timezone_id="Asia/Jakarta",
-            user_agent=(
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/131.0.0.0 Safari/537.36"
-            ),
-        )
+        attached_local = False
+        local_browser = connect_local_chrome_ai(p) if use_local_cdp else None
+        if local_browser is not None:
+            attached_local = True
+            browser = local_browser
+            context = browser.contexts[0] if browser.contexts else browser.new_context()
+        else:
+            if session_path is None:
+                session_path = get_session_path()
+            browser = launch_browser(p)
+            context = browser.new_context(
+                storage_state=session_path,
+                viewport={"width": 1280, "height": 900},
+                locale="id-ID",
+                timezone_id="Asia/Jakarta",
+            )
         page = context.new_page()
 
         try:
@@ -663,7 +815,12 @@ def main():
             page.wait_for_timeout(5000)
 
             if "login" in page.url.lower():
-                raise RuntimeError("Sesi login kadaluwarsa. Jalankan ulang save_session.py.")
+                raise RuntimeError(
+                    "Sesi login kadaluwarsa. Login ulang di Chrome AI Assist atau jalankan save_session.py."
+                )
+
+            if attached_local:
+                sync_session_from_context(context)
 
             if args.post_url:
                 parent_url = args.post_url
@@ -693,10 +850,24 @@ def main():
                 pass
             print(f"Terjadi error: {e}")
             print(f"Screenshot: {shot}")
-            browser.close()
+            notify_telegram_error(f"[Threads AutoPost GAGAL]\nUtas: {target_item.get('id')}\nError: {e}")
+            try:
+                page.close()
+            except Exception:
+                pass
+            if not attached_local:
+                try:
+                    browser.close()
+                except Exception:
+                    pass
             sys.exit(1)
 
-        browser.close()
+        try:
+            page.close()
+        except Exception:
+            pass
+        if not attached_local:
+            browser.close()
 
     target_item["status"] = "posted"
     target_item["posted_at"] = datetime.now(WIB).isoformat()

@@ -20,11 +20,11 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 BASE_DIR = Path(__file__).resolve().parent
-PROFILE_DIR = BASE_DIR / ".threads-profile"
+PROFILE_DIR = Path(os.getenv("CHROME_AI_PROFILE", str(BASE_DIR / ".threads-profile")))
 SESSION_FILE = BASE_DIR / "threads_session.json"
 LOG_FILE = Path(tempfile.gettempdir()) / "threads_chrome_launch.log"
-CDP_PORT = 9222
-CDP_URL = f"http://127.0.0.1:{CDP_PORT}"
+CDP_PORT = int(os.getenv("CHROME_CDP_PORT", "9222"))
+CDP_URL = os.getenv("CHROME_CDP_URL", f"http://127.0.0.1:{CDP_PORT}").rstrip("/")
 LOGIN_TIMEOUT = 900  # detik
 MAX_RELAUNCH = 5
 
@@ -106,9 +106,12 @@ def save_state(context, cookies) -> bool:
 
 def main():
     browser_path = find_browser()
+    already_open = port_open()
     print(f"Browser : {browser_path}")
     print(f"Profil  : {PROFILE_DIR}")
-    print(f"Log     : {LOG_FILE}")
+    print(f"CDP     : {CDP_URL} ({'sudah aktif / Chrome AI Assist' if already_open else 'akan dibuka'})")
+    if not already_open:
+        print(f"Log     : {LOG_FILE}")
 
     proc = None
     relaunch = 0
@@ -122,20 +125,21 @@ def main():
         while time.time() < deadline:
             # Pastikan Chrome hidup dan port debugging terbuka
             if browser is None:
-                if proc is None or proc.poll() is not None:
-                    if proc is not None:
+                if not port_open():
+                    if proc is not None and proc.poll() is not None:
                         print("Jendela Chrome tertutup. Membuka ulang ...")
                         relaunch += 1
                         if relaunch > MAX_RELAUNCH:
                             print(f"Chrome sudah tertutup {relaunch} kali, menyerah.")
                             print(f"Cek log: {LOG_FILE}")
                             sys.exit(1)
-                    proc = launch_browser(browser_path)
+                    if proc is None or proc.poll() is not None:
+                        proc = launch_browser(browser_path)
 
                 if not wait_port(45):
-                    print("Chrome tidak membuka port 9222.")
+                    print(f"Chrome tidak membuka port {CDP_PORT}.")
                     print(f"Cek log: {LOG_FILE}")
-                    print("Kemungkinan profil .threads-profile sedang dipakai Chrome lain.")
+                    print("Kemungkinan profil .threads-profile sedang dipakai Chrome lain tanpa port CDP.")
                     sys.exit(1)
 
                 try:
@@ -145,17 +149,17 @@ def main():
                     print(f"Gagal menempel ke Chrome ({exc}). Mencoba lagi ...")
                     browser = None
                     context = None
-                    proc.terminate()
-                    proc = None
+                    if proc is not None:
+                        proc.terminate()
+                        proc = None
                     time.sleep(3)
                     continue
 
                 print()
                 print("=" * 62)
-                print(" Login di jendela Chrome yang terbuka.")
+                print(" Login ke Threads di jendela Chrome AI Assist yang terbuka.")
                 print(" Kalau muncul captcha, centang 'Saya bukan robot'.")
                 print(" Sesi tersimpan otomatis begitu login berhasil.")
-                print(" Jendela ini boleh ditutup; skrip akan membukanya lagi.")
                 print("=" * 62)
                 print()
 
@@ -170,10 +174,14 @@ def main():
             if has_session_cookie(cookies):
                 if not save_state(context, cookies):
                     print("Gagal menyimpan sesi.")
-                    proc.terminate()
+                    if proc is not None:
+                        proc.terminate()
                     sys.exit(1)
                 print(f"Berhasil! Sesi tersimpan di '{SESSION_FILE.name}' ({len(cookies)} cookie).")
-                proc.terminate()
+                if proc is not None:
+                    proc.terminate()
+                else:
+                    print("Chrome AI Assist dibiarkan tetap terbuka.")
                 return
 
             now = time.time()

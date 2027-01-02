@@ -3,15 +3,15 @@
 Mempublikasikan utas (thread) Threads @mas.sundaaa dari antrean JSON, otomatis
 lewat Windows Task Scheduler di PC lokal.
 
-Ada dua jalur publikasi:
+Ada dua skrip publikasi di repo, dengan **Playwright + Chrome AI Assist** sebagai
+jalur aktif utama (karena pendaftaran Meta Developer API masih tertahan):
 
-| Skrip | Cara kerja | Butuh |
+| Skrip | Cara kerja | Status |
 | --- | --- | --- |
-| `post_threads_playwright.py` | Mengendalikan UI Threads (komposer + balasan) dengan Playwright, mendukung unggah gambar lokal per bagian | `threads_session.json` / secret `THREADS_SESSION_JSON` |
-| `post_threads.py` | Meta Graph API resmi | `THREADS_ACCESS_TOKEN` |
+| `post_threads_playwright.py` | Mengendalikan UI Threads via Playwright — otomatis menempel ke browser terpisah **Chrome AI Assist** (CDP port `9222`) bila terbuka, atau jalan headless memakai `threads_session.json` | **Aktif (Utama)** |
+| `post_threads.py` | Meta Graph API resmi (`THREADS_ACCESS_TOKEN`) | Cadangan |
 
-Jalur utama memakai Playwright. Workflow `.github/workflows/autopost.yml`
-hanya untuk dispatch manual (`workflow_dispatch`).
+Workflow `.github/workflows/autopost.yml` hanya untuk dispatch manual (`workflow_dispatch`).
 
 ## Pasang di device lain
 
@@ -35,20 +35,30 @@ Ikuti urutan ini di PC baru (Windows 10/11):
    playwright install chromium
    ```
 
-4. **Simpan sesi login Threads** (file ini tidak ikut repo, jadi harus dibuat di
-   PC baru):
+4. **Buka browser terpisah "Chrome AI Assist" & login akun:**
 
    ```bash
-   python save_session.py
+   python chrome_ai_assist.py --create-desktop-shortcut
    ```
 
-   Chrome terbuka dengan profil `.threads-profile` dan port CDP 9222. Login
-   manual ke akun Threads (centang captcha bila muncul). Begitu cookie sesi
-   terdeteksi, sesi disimpan ke `threads_session.json` dan Chrome ditutup
-   otomatis. Bila login gagal atau sesi kedaluwarsa, ulangi langkah ini.
+   Perintah ini membuat shortcut **Chrome AI Assist** di Desktop dan membuka
+   jendela Chrome terpisah (profil `.threads-profile`, port CDP `9222`) tanpa
+   mengganggu Chrome pribadi. Login manual ke akun **Threads** dan **Shopee Affiliate**
+   di browser tersebut, lalu sinkronkan & cek sesi secara read-only:
 
-5. **Opsional — file `.env`:** salin `.env.example` menjadi `.env` lalu isi
-   token bila memakai Browserless atau sync Sheet. File `.env` di-gitignore.
+   ```bash
+   python post_threads_playwright.py --check-session
+   ```
+
+   *(Atau jalankan `python save_session.py` — bila Chrome AI Assist sudah terbuka,
+   skrip langsung menyimpan `threads_session.json` tanpa menutup browser.)*
+
+5. **Opsional — file `.env` & Notifikasi Telegram:** salin `.env.example` menjadi
+   `.env`. Untuk mengaktifkan alert Telegram (stok menipis / autopost error):
+   - Buat bot baru lewat `@BotFather` di Telegram, salin tokennya.
+   - Buka bot baru tersebut di Telegram dan klik **Start**.
+   - Jalankan `python queue_health_check.py --setup-telegram --token <TOKEN_BOT>`
+     (otomatis mendeteksi `TELEGRAM_CHAT_ID`, menyimpannya ke `.env`, dan mengirim pesan tes).
 
 6. **Daftarkan tugas autopost** (jalan tiap 10 menit, memanggil
    `shortcuts/autopost_once.cmd`). Jalankan dari Git Bash atau Command Prompt,
@@ -91,9 +101,12 @@ Ikuti urutan ini di PC baru (Windows 10/11):
    Tugas hanya jalan saat PC menyala dan user login. Ubah jadwal tayang di
    `threads_queue.json` atau `schedule_batch*.json` sebelum waktu tayang.
 
-**Penting:** hanya jalankan autopost di **satu device** pada satu waktu. Dua
-device yang memakai antrean yang sama bisa memposting utas yang sama dua kali.
-Matikan tugas di PC lama sebelum memindahkan autopost ke PC baru:
+**Penting untuk pemakaian 2 device (PC Margahayu & Laptop Kantor):**
+- `shortcuts/autopost_once.cmd` kini otomatis menjalankan `git pull --rebase --autostash origin main`
+  sebelum memeriksa antrean, lalu `git push origin main` setelah memposting.
+- Meski sudah ada sinkronisasi Git otomatis, tetap disarankan hanya menjalankan
+  Task Scheduler `ThreadsAutoPost` di **satu device aktif** agar tidak balapan di
+  menit yang sama:
 
 ```bat
 schtasks /Delete /TN "ThreadsAutoPost" /F
