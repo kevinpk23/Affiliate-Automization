@@ -2466,7 +2466,7 @@
   },
   {
     "id": "b6-h3-08",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Fashion Threads",
     "scheduled_at": "2027-01-02T19:00:00+07:00",
     "posts": [
@@ -2482,7 +2482,9 @@
           "images/b6-h3-08 - Waist bag cowok yang clean dan ringan buat/reply2"
         ]
       }
-    ]
+    ],
+    "posted_at": "2027-01-02T19:10:56.283582+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/DhsWBumH06o"
   },
   {
     "id": "b6-h3-09",
