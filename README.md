@@ -151,11 +151,51 @@ tersebut ke secret `THREADS_SESSION_JSON` — file lokalnya di-*gitignore*.
   Item `pending` tanpa `scheduled_at` dianggap sudah jatuh tempo.
 - `topic_tag` (opsional) diisi dari kolom `Topic Tag` di Sheet. Tag dipasang di
   Post 1 saja, tanda `#` di awal dibuang; sel `-` dianggap kosong.
+- `drive_image_link` (opsional) diisi otomatis dari kolom `Link Gambar` di Google
+  Sheet. Bila pindah device dan file lokal belum ada, publisher akan mengunduh
+  gambar dari Google Drive tepat sebelum memposting.
 - Satu eksekusi memproses **satu** item: `--item <id>` (manual) atau satu item
   `pending` yang sudah jatuh tempo dan paling awal jadwalnya.
 
-Folder gambar untuk utas pending bisa disiapkan sekaligus, lengkap dengan
-`image_paths` per bagian (folder kosong berarti teks saja):
+### Gambar dari Google Drive & Google Sheet (Alur Utama)
+
+Gambar affiliate kini disimpan di **Google Drive** dan link-nya ditaruh langsung
+pada kolom **`Link Gambar`** di tab copywriting (`Batch 7`, dst.) pada Google
+Sheet yang sama (`Affiliate Link For Threads Automation`):
+
+1. **Siapkan folder gambar di Google Drive** (disarankan set akses folder induk ke
+   **"Siapa saja yang memiliki link" / Viewer** agar kedua device bisa mengunduh
+   langsung tanpa kendala izin).
+2. **Tempel link Drive di kolom `Link Gambar` pada tab copywriting (`Batch *`):**
+   - **Link Folder Drive (`https://drive.google.com/drive/folders/<ID>`):**
+     - Bila di dalam folder Drive ada subfolder `post1/`, `reply1/`, `reply2/`,
+       gambar otomatis ditempatkan sesuai subfoldernya.
+     - Bila gambar ditaruh langsung tanpa subfolder, bagian tujuan dibaca otomatis
+       dari nama file (`Reply 1` / `Reply 2`), atau dari petunjuk di kolom
+       `Catatan` (mis. `Gambar di Reply 1`), atau default ke `Post 1`.
+   - **Link File Drive (`https://drive.google.com/file/d/<ID>/view`):**
+     Bisa satu atau beberapa link (dipisah baris baru atau `|`), bahkan bisa diberi
+     awalan bagian di dalam satu sel:
+     ```text
+     post1: https://drive.google.com/file/d/FILE_A/view
+     reply1: https://drive.google.com/file/d/FILE_B/view
+     ```
+   - *(Opsional)* Mendukung juga kolom terpisah `Link Gambar Post 1`,
+     `Link Gambar Reply 1`, `Link Gambar Reply 2` bila diperlukan.
+3. **Sinkronkan draf `Disetujui` + unduh gambar Drive otomatis:**
+
+   ```bash
+   python sync_sheet_to_queue.py --tab "Batch 7" --dry-run   # preview dulu
+   python sync_sheet_to_queue.py --tab "Batch 7"             # unduh gambar Drive + isi queue
+   ```
+
+   *(Atau jalankan `shortcuts/sync_sheet_drive.cmd --tab "Batch 7"`.)* Bila entri
+   sudah berstatus `pending` di `threads_queue.json` tetapi link Drive baru saja
+   ditambahkan di Sheet, menjalankan perintah yang sama akan otomatis melengkapi
+   gambarnya.
+
+*(Opsional — cara lama bila ingin menaruh gambar manual dari lokal)*: folder gambar
+kosong tetap bisa disiapkan dengan `prepare_images.py`:
 
 ```bash
 python prepare_images.py --dry-run   # lihat rencana

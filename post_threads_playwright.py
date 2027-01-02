@@ -14,6 +14,7 @@ from urllib.parse import quote
 import requests
 from playwright.sync_api import sync_playwright
 
+from drive_images import extract_drive_refs, sync_drive_images_for_item
 from queue_validation import (
     MAX_IMAGES_PER_POST,
     add_dry_run_arg,
@@ -769,6 +770,29 @@ def main():
     for idx, p in enumerate(posts, start=1):
         if len(p["text"].strip()) > 500:
             raise ValueError(f"Post #{idx} pada {target_item.get('id')} melebihi 500 karakter.")
+
+    # Bila entri punya link gambar Google Drive tetapi file lokalnya belum ada di
+    # device ini (mis. baru pindah PC/laptop), unduh otomatis tepat sebelum pre-flight.
+    drive_link = (target_item.get("drive_image_link") or "").strip()
+    if drive_link:
+        needs_drive_fetch = not any(p.get("image_paths") for p in posts) or any(
+            collect_image_files(p.get("image_paths") or [])[1]
+            for p in posts
+            if p.get("image_paths")
+        )
+        if needs_drive_fetch:
+            refs = extract_drive_refs(drive_link)
+            if refs:
+                batch_dir = Path("images") / str(target_item.get("id"))
+                fetched_map = sync_drive_images_for_item(
+                    str(target_item.get("id")),
+                    batch_dir,
+                    refs,
+                    note=target_item.get("image_note"),
+                )
+                for slot_idx, slot_paths in fetched_map.items():
+                    if slot_idx < len(posts):
+                        posts[slot_idx]["image_paths"] = slot_paths
 
     # Pre-flight gambar: jangan mulai posting root kalau ada gambar hilang,
     # supaya tidak ada utas yang tayang setengah jadi.

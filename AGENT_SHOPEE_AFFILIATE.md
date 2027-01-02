@@ -127,7 +127,12 @@ Catatan fakta produk:
 - `KEUNGGULAN`: map id item → deskripsi ringkas berisi fakta terverifikasi dari PDP.
 - ID Produk lanjut dari nomor terakhir di Sheet (`PRD-XXX`).
 - `Status Konten` = `Aktif`; `Catatan` = `Komisi <X%> (<RpY>) | Produk baru (toko <Nama>)`;
-  `Tanggal Terakhir Diposting` dan `Link Gambar` dikosongkan saat kurasi awal.
+  `Tanggal Terakhir Diposting` dikosongkan saat kurasi awal.
+- `Link Gambar` (Kolom F): boleh diisi link folder/file **Google Drive** aset foto
+  produk tersebut (set akses folder induk di Drive ke *"Siapa saja yang memiliki link"*),
+  supaya saat menyusun tab copywriting (`Batch *`), link Drive gambar produk tinggal
+  disalin ke kolom **`Link Gambar`** pada baris utas affiliate dan langsung terunduh
+  otomatis oleh `sync_sheet_to_queue.py`.
 
 Jalankan `.venv/Scripts/python.exe data/<toko>/build_rows.py` lalu periksa
 `rows.json` (pastikan tidak ada kolom wajib A–E, G, H, J, K yang kosong).

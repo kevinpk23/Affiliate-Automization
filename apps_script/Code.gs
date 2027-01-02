@@ -30,6 +30,9 @@ const COLUMNS = {
   reply_1: ["reply1isi", "reply1"],
   reply_2: ["reply2linkcta", "reply2", "linkcta"],
   link_gambar: ["linkgambar", "linkgambarproduk", "gambar"],
+  link_gambar_post1: ["linkgambarpost1", "gambarpost1"],
+  link_gambar_reply1: ["linkgambarreply1", "gambarreply1"],
+  link_gambar_reply2: ["linkgambarreply2", "gambarreply2"],
   catatan: ["catatanrevisiuser", "catatan"],
 };
 
@@ -116,7 +119,13 @@ function doGet(e) {
     tabs.push(tabName);
 
     const colMap = target.header.colMap;
+    const optionalCols = {
+      link_gambar_post1: true,
+      link_gambar_reply1: true,
+      link_gambar_reply2: true,
+    };
     Object.keys(COLUMNS).forEach(function (key) {
+      if (optionalCols[key]) return;
       const found = COLUMNS[key].some(function (name) {
         return colMap[name] !== undefined;
       });
@@ -144,6 +153,9 @@ function doGet(e) {
         reply_1: cell_(row, colMap, COLUMNS.reply_1),
         reply_2: cell_(row, colMap, COLUMNS.reply_2),
         link_gambar: cell_(row, colMap, COLUMNS.link_gambar),
+        link_gambar_post1: cell_(row, colMap, COLUMNS.link_gambar_post1),
+        link_gambar_reply1: cell_(row, colMap, COLUMNS.link_gambar_reply1),
+        link_gambar_reply2: cell_(row, colMap, COLUMNS.link_gambar_reply2),
         catatan: cell_(row, colMap, COLUMNS.catatan),
       });
     }

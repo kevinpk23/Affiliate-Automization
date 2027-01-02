@@ -1,16 +1,23 @@
 import argparse
+import csv
+import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import requests
 
+from drive_images import collect_item_drive_refs, sync_drive_images_for_item
 from schedule_guard import WIB, parse_iso_wib, parse_target_schedule
 
+DEFAULT_SPREADSHEET_ID = "15CJohdnQIore-YT4-OEkWLdLUSJbEFEJF7q_cQDzw7I"
 DEFAULT_QUEUE_PATH = Path("threads_queue.json")
 DEFAULT_IMAGES_DIR = Path("images")
 
@@ -312,6 +319,146 @@ def load_existing_queue(queue_path: Path) -> list[dict[str, Any]]:
     return data
 
 
+def load_env_file(path: Path = Path(".env")) -> None:
+    if not path.exists():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        key = key.strip()
+        if key and key not in os.environ:
+            os.environ[key] = val.strip().strip('"').strip("'")
+
+
+def _norm_col(value: Any) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
+
+
+SHEET_COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
+    "batch_id": ("batchid",),
+    "status": ("statusreview",),
+    "jadwal_target": ("jadwaltargetwib", "jadwaltarget", "jadwal"),
+    "tipe": ("tipe", "tipekonten"),
+    "topic_tag": ("topictag", "topik", "topic", "tag"),
+    "post_1": ("post1hook", "post1", "hook"),
+    "reply_1": ("reply1isi", "reply1"),
+    "reply_2": ("reply2linkcta", "reply2", "linkcta"),
+    "link_gambar": ("linkgambar", "linkgambarproduk", "gambar"),
+    "link_gambar_post1": ("linkgambarpost1", "gambarpost1"),
+    "link_gambar_reply1": ("linkgambarreply1", "gambarreply1"),
+    "link_gambar_reply2": ("linkgambarreply2", "gambarreply2"),
+    "catatan": ("catatanrevisiuser", "catatan"),
+}
+
+
+def parse_batch_sheet_rows(rows: list[list[Any]], tab_name: str) -> list[dict[str, Any]]:
+    """Ubah matriks baris tab Batch Google Sheet menjadi daftar item 'Disetujui'."""
+    header_idx = None
+    col_map: dict[str, int] = {}
+    for idx, row in enumerate(rows[:30]):
+        normed = [_norm_col(c) for c in row]
+        if "batchid" in normed and "statusreview" in normed:
+            header_idx = idx
+            for c_idx, name in enumerate(normed):
+                if name and name not in col_map:
+                    col_map[name] = c_idx
+            break
+
+    if header_idx is None:
+        return []
+
+    def _cell(row_vals: list[Any], field: str) -> str:
+        for alias in SHEET_COLUMN_ALIASES[field]:
+            c_idx = col_map.get(alias)
+            if c_idx is not None and c_idx < len(row_vals):
+                val = str(row_vals[c_idx] or "").strip()
+                if val:
+                    return val
+        return ""
+
+    approved: list[dict[str, Any]] = []
+    for r_idx in range(header_idx + 1, len(rows)):
+        row = rows[r_idx]
+        if not row:
+            continue
+        batch_id = _cell(row, "batch_id")
+        status = _norm_col(_cell(row, "status"))
+        if not batch_id or status != "disetujui":
+            continue
+        approved.append(
+            {
+                "row_number": r_idx + 1,
+                "tab": tab_name,
+                "batch_id": batch_id,
+                "jadwal_target": _cell(row, "jadwal_target"),
+                "tipe": _cell(row, "tipe"),
+                "topic_tag": _cell(row, "topic_tag"),
+                "post_1": _cell(row, "post_1"),
+                "reply_1": _cell(row, "reply_1"),
+                "reply_2": _cell(row, "reply_2"),
+                "link_gambar": _cell(row, "link_gambar"),
+                "link_gambar_post1": _cell(row, "link_gambar_post1"),
+                "link_gambar_reply1": _cell(row, "link_gambar_reply1"),
+                "link_gambar_reply2": _cell(row, "link_gambar_reply2"),
+                "catatan": _cell(row, "catatan"),
+            }
+        )
+    return approved
+
+
+def fetch_approved_rows_direct(spreadsheet_id: str, only_tab: str | None = None) -> list[dict[str, Any]]:
+    """Baca baris 'Disetujui' langsung dari Google Sheet (via gsheets CLI atau CSV gviz)."""
+    if shutil.which("gsheets"):
+        proc = subprocess.run(
+            ["gsheets", "readonly", "read-all", spreadsheet_id, "--markdown-links", "--json"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            items: list[dict[str, Any]] = []
+            current_tab = ""
+            buf: list[str] = []
+
+            def _flush() -> None:
+                if not current_tab or not buf:
+                    return
+                if "batch" not in current_tab.lower():
+                    return
+                if only_tab and _norm_col(current_tab) != _norm_col(only_tab):
+                    return
+                rows = json.loads("\n".join(buf))
+                items.extend(parse_batch_sheet_rows(rows, current_tab))
+
+            for line in proc.stdout.splitlines():
+                if line.startswith("--- ") and line.endswith(" ---"):
+                    _flush()
+                    current_tab = line[4:-4].strip()
+                    buf = []
+                else:
+                    buf.append(line)
+            _flush()
+            return items
+
+    if not only_tab:
+        raise RuntimeError(
+            "Membaca Google Sheet langsung tanpa CLI `gsheets` membutuhkan argumen `--tab \"Batch X\"` "
+            "(atau isi APPS_SCRIPT_URL & APPS_SCRIPT_TOKEN di .env)."
+        )
+
+    csv_url = (
+        f"https://docs.google.com/spreadsheets/d/{spreadsheet_id}"
+        f"/gviz/tq?tqx=out:csv&sheet={quote(only_tab)}"
+    )
+    resp = requests.get(csv_url, timeout=30)
+    resp.raise_for_status()
+    rows = list(csv.reader(io.StringIO(resp.text)))
+    return parse_batch_sheet_rows(rows, only_tab)
+
+
 def fetch_approved_rows(web_app_url: str, token: str) -> list[dict[str, Any]]:
     resp = requests.get(web_app_url, params={"token": token}, timeout=30)
     resp.raise_for_status()
@@ -338,8 +485,8 @@ def mark_rows_queued(web_app_url: str, token: str, batch_ids: list[str]) -> int:
 
 
 def sync_sheet_to_queue(
-    web_app_url: str,
-    token: str,
+    web_app_url: str | None,
+    token: str | None,
     queue_path: Path,
     images_dir: Path,
     dry_run: bool,
@@ -347,30 +494,78 @@ def sync_sheet_to_queue(
     skip_missing_images: bool,
     start_date: date | None = None,
     schedule_overrides: dict[str, str] | None = None,
+    spreadsheet_id: str = DEFAULT_SPREADSHEET_ID,
+    only_tab: str | None = None,
+    download_drive: bool = True,
 ) -> int:
-    items = fetch_approved_rows(web_app_url, token)
+    if web_app_url and token:
+        items = fetch_approved_rows(web_app_url, token)
+        if only_tab:
+            items = [x for x in items if _norm_col(x.get("tab")) == _norm_col(only_tab)]
+    else:
+        items = fetch_approved_rows_direct(spreadsheet_id, only_tab=only_tab)
+
     if items and not any(first_value(item, TOPIC_KEYS) for item in items):
         print(
-            "Peringatan: payload Apps Script tidak memuat kolom 'Topic Tag', "
-            "jadi topik tidak dipasang. Pastikan Code.gs mengirim 'topic_tag', "
-            "lalu Deploy > Manage deployments > New version.",
+            "Peringatan: payload Sheet tidak memuat kolom 'Topic Tag', "
+            "jadi topik tidak dipasang.",
             file=sys.stderr,
         )
     existing_queue = load_existing_queue(queue_path)
-    existing_ids = {item["id"] for item in existing_queue if "id" in item}
+    existing_by_id = {item["id"]: item for item in existing_queue if "id" in item}
+    existing_ids = set(existing_by_id.keys())
 
     new_entries: list[dict[str, Any]] = []
     added_ids: list[str] = []
+    refreshed_existing = 0
     validation_errors: list[str] = []
 
     for item in items:
         batch_id = item["batch_id"]
+        drive_refs = collect_item_drive_refs(item)
+        note_text = item.get("catatan") or ""
+
         if batch_id in existing_ids:
+            existing_entry = existing_by_id[batch_id]
+            has_any_img = any(p.get("image_paths") for p in existing_entry.get("posts", []))
+            if (
+                download_drive
+                and drive_refs
+                and existing_entry.get("status") == "pending"
+                and not has_any_img
+            ):
+                batch_dir = find_batch_dir(batch_id, images_dir) or (
+                    images_dir / make_folder_name(batch_id, item.get("post_1", ""))
+                )
+                drive_map = sync_drive_images_for_item(
+                    batch_id, batch_dir, drive_refs, note=note_text, dry_run=dry_run
+                )
+                if drive_map:
+                    for slot_idx, paths in drive_map.items():
+                        if slot_idx < len(existing_entry["posts"]):
+                            existing_entry["posts"][slot_idx]["image_paths"] = paths
+                    raw_link = (item.get("link_gambar") or "").strip()
+                    if raw_link and raw_link not in EMPTY_MARKERS:
+                        existing_entry["drive_image_link"] = raw_link
+                    if note_text:
+                        existing_entry["image_note"] = note_text
+                    refreshed_existing += 1
+                    print(f"Perbarui gambar Drive untuk entri pending '{batch_id}'.")
+                    continue
             print(f"Lewati '{batch_id}': sudah ada di {queue_path}.")
             continue
 
         raw_parts = [item.get("post_1", ""), item.get("reply_1", ""), item.get("reply_2", "")]
-        image_map = resolve_image_paths(batch_id, images_dir)
+        drive_map: dict[int, list[str]] = {}
+        if download_drive and drive_refs:
+            batch_dir = find_batch_dir(batch_id, images_dir) or (
+                images_dir / make_folder_name(batch_id, item.get("post_1", ""))
+            )
+            drive_map = sync_drive_images_for_item(
+                batch_id, batch_dir, drive_refs, note=note_text, dry_run=dry_run
+            )
+
+        image_map = drive_map or resolve_image_paths(batch_id, images_dir)
 
         posts: list[dict[str, Any]] = []
         for idx, text in enumerate(raw_parts):
@@ -382,11 +577,17 @@ def sync_sheet_to_queue(
                 post_obj["image_paths"] = image_map[idx]
             posts.append(post_obj)
 
-        entry = {
+        entry: dict[str, Any] = {
             "id": batch_id,
             "status": "pending",
             "posts": posts,
         }
+        raw_link = (item.get("link_gambar") or "").strip()
+        if drive_refs and raw_link and raw_link.lower() not in EMPTY_MARKERS:
+            entry["drive_image_link"] = raw_link
+            if note_text:
+                entry["image_note"] = note_text
+
         topic_tag = (first_value(item, TOPIC_KEYS) or "").strip().lstrip("#").strip()
         if topic_tag and topic_tag not in EMPTY_MARKERS:
             entry["topic_tag"] = topic_tag
@@ -395,7 +596,8 @@ def sync_sheet_to_queue(
         )
         if scheduled_at:
             entry["scheduled_at"] = scheduled_at
-        errors = validate_entry(entry, require_local_images=not skip_missing_images)
+        require_imgs = (not skip_missing_images) and (not dry_run)
+        errors = validate_entry(entry, require_local_images=require_imgs)
         if errors:
             validation_errors.extend(errors)
             continue
@@ -410,13 +612,16 @@ def sync_sheet_to_queue(
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    if not new_entries:
+    if not new_entries and not refreshed_existing:
         print("Tidak ada draf baru berstatus 'Disetujui' yang perlu ditambahkan.")
         return 0
 
     if dry_run:
-        print(f"[DRY RUN] {len(new_entries)} entri siap ditambahkan ke {queue_path}:")
-        print(json.dumps(new_entries, indent=2, ensure_ascii=False))
+        print(
+            f"[DRY RUN] {len(new_entries)} entri baru dan {refreshed_existing} pembaruan gambar Drive siap ditulis ke {queue_path}:"
+        )
+        if new_entries:
+            print(json.dumps(new_entries, indent=2, ensure_ascii=False))
         return 0
 
     updated_queue = existing_queue + new_entries
@@ -424,9 +629,12 @@ def sync_sheet_to_queue(
         json.dump(updated_queue, f, indent=2, ensure_ascii=False)
         f.write("\n")
 
-    print(f"Berhasil menambahkan {len(new_entries)} entri ke {queue_path}.")
+    print(
+        f"Berhasil menyimpan ke {queue_path}: {len(new_entries)} entri baru, "
+        f"{refreshed_existing} entri pending diperbarui gambarnya dari Google Drive."
+    )
 
-    if mark_queued and added_ids:
+    if mark_queued and added_ids and web_app_url and token:
         updated_count = mark_rows_queued(web_app_url, token, added_ids)
         print(f"Status Review untuk {updated_count} baris diperbarui ke 'Sudah Masuk Queue'.")
 
@@ -434,18 +642,34 @@ def sync_sheet_to_queue(
 
 
 def main() -> None:
+    load_env_file()
     parser = argparse.ArgumentParser(
-        description="Sinkronkan draf 'Disetujui' dari Google Sheet via Apps Script Web App."
+        description="Sinkronkan draf 'Disetujui' + gambar Google Drive dari Google Sheet ke threads_queue.json."
     )
-    parser.add_argument("--url", default=os.getenv("APPS_SCRIPT_URL"), help="Web App URL dari Apps Script.")
-    parser.add_argument("--token", default=os.getenv("APPS_SCRIPT_TOKEN"), help="API_TOKEN di Code.gs.")
+    parser.add_argument("--url", default=os.getenv("APPS_SCRIPT_URL"), help="Web App URL dari Apps Script (opsional).")
+    parser.add_argument("--token", default=os.getenv("APPS_SCRIPT_TOKEN"), help="API_TOKEN di Code.gs (opsional).")
+    parser.add_argument(
+        "--sheet-id",
+        default=os.getenv("SPREADSHEET_ID", DEFAULT_SPREADSHEET_ID),
+        help=f"Google Spreadsheet ID (default: {DEFAULT_SPREADSHEET_ID}).",
+    )
+    parser.add_argument(
+        "--tab",
+        default=None,
+        help="Nama tab spesifik di Google Sheet, mis. 'Batch 7' (wajib bila tanpa Apps Script & tanpa gsheets CLI).",
+    )
+    parser.add_argument(
+        "--no-download-drive",
+        action="store_true",
+        help="Jangan mengunduh otomatis gambar dari kolom Link Gambar (Google Drive).",
+    )
     parser.add_argument("--queue", type=Path, default=DEFAULT_QUEUE_PATH)
     parser.add_argument("--images-dir", type=Path, default=DEFAULT_IMAGES_DIR)
     parser.add_argument("--dry-run", action="store_true", help="Preview hasil tanpa menulis file.")
     parser.add_argument(
         "--mark-queued",
         action="store_true",
-        help="Ubah Status Review di Sheet menjadi 'Sudah Masuk Queue' setelah sukses.",
+        help="Ubah Status Review di Sheet menjadi 'Sudah Masuk Queue' setelah sukses (butuh Apps Script URL).",
     )
     parser.add_argument(
         "--skip-missing-images",
@@ -481,15 +705,12 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    if not args.url or not args.token:
-        print(
-            "Error: --url dan --token wajib diisi (atau set env APPS_SCRIPT_URL & APPS_SCRIPT_TOKEN).",
-            file=sys.stderr,
-        )
-        sys.exit(2)
-
     if args.prepare_folders or args.sort_images:
-        items = fetch_approved_rows(args.url, args.token)
+        items = (
+            fetch_approved_rows(args.url, args.token)
+            if (args.url and args.token)
+            else fetch_approved_rows_direct(args.sheet_id, only_tab=args.tab)
+        )
         prepare_image_folders(
             items,
             args.images_dir,
@@ -511,6 +732,9 @@ def main() -> None:
             schedule_overrides=(
                 load_schedule_overrides(args.schedule_file) if args.schedule_file else None
             ),
+            spreadsheet_id=args.sheet_id,
+            only_tab=args.tab,
+            download_drive=not args.no_download_drive,
         )
     )
 
