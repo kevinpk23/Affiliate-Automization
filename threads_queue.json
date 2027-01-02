@@ -2412,7 +2412,7 @@
   },
   {
     "id": "b6-h3-05",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Agency Life",
     "scheduled_at": "2027-01-02T13:30:00+07:00",
     "posts": [
@@ -2422,7 +2422,9 @@
       {
         "text": "Gua: \"tolong dibikin lebih pop tapi tetap elegan\"."
       }
-    ]
+    ],
+    "posted_at": "2027-01-02T13:40:16.563862+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/DhrwPUblM4f"
   },
   {
     "id": "b6-h3-06",
