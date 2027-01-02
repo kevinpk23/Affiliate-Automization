@@ -2428,7 +2428,7 @@
   },
   {
     "id": "b6-h3-06",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Casual Outfit",
     "scheduled_at": "2027-01-02T15:30:00+07:00",
     "posts": [
@@ -2444,7 +2444,9 @@
           "images/b6-h3-06 - Kemeja boxy strip lengan pendek Rp60.000/reply2"
         ]
       }
-    ]
+    ],
+    "posted_at": "2027-01-02T15:40:45.909635+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dhr9-nulHtS"
   },
   {
     "id": "b6-h3-07",
