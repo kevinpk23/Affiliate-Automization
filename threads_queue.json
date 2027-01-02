@@ -2488,7 +2488,7 @@
   },
   {
     "id": "b6-h3-09",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Finance",
     "scheduled_at": "2027-01-02T20:30:00+07:00",
     "posts": [
@@ -2498,7 +2498,9 @@
       {
         "text": "Gua jajan kopi sore tiap lewat jam 3."
       }
-    ]
+    ],
+    "posted_at": "2027-01-02T20:40:32.126175+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/DhsgUzgH1tV"
   },
   {
     "id": "b6-h3-10",
