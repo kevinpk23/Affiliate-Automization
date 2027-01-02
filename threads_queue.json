@@ -2374,7 +2374,7 @@
   },
   {
     "id": "b6-h3-03",
-    "status": "pending",
+    "status": "posted",
     "topic_tag": "Fashion Threads",
     "scheduled_at": "2027-01-02T10:00:00+07:00",
     "posts": [
@@ -2384,7 +2384,9 @@
       {
         "text": "Gua: kemeja polos atau overshirt warna gelap."
       }
-    ]
+    ],
+    "posted_at": "2027-01-02T11:00:18.235066+07:00",
+    "post_url": "https://www.threads.com/@mas.sundaaa/post/Dhrd7wLFF6H"
   },
   {
     "id": "b6-h3-04",
